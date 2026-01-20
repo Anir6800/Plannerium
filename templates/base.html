@@ -1,21 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Plannerium | {% block title %}Mission Control{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='cyberpunk.css') }}">
     {% block extra_css %}{% endblock %}
-    
+
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <script src="{{ url_for('static', filename='firebase-init.js') }}"></script>
 </head>
+
 <body>
     <!-- Custom Cursor -->
     <div class="cursor-dot" id="cursor-dot"></div>
@@ -27,18 +31,26 @@
             <div class="sidebar-header">
                 <div class="logo">PLANNERIUM</div>
             </div>
-            
+
             <nav class="nav-links">
-                <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <a href="{{ url_for('dashboard') }}"
+                    class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
                     [ Mission Control ]
                 </a>
-                <a href="{{ url_for('projects') }}" class="nav-link {% if request.endpoint == 'projects' %}active{% endif %}">
+                <a href="{{ url_for('projects') }}"
+                    class="nav-link {% if request.endpoint == 'projects' %}active{% endif %}">
                     [ Projects ]
                 </a>
-                <a href="{{ url_for('analytics') }}" class="nav-link {% if request.endpoint == 'analytics' %}active{% endif %}">
+                <a href="{{ url_for('analytics') }}"
+                    class="nav-link {% if request.endpoint == 'analytics' %}active{% endif %}">
                     [ Analytics ]
                 </a>
-                <a href="{{ url_for('settings') }}" class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}">
+                <a href="{{ url_for('profile') }}"
+                    class="nav-link {% if request.endpoint == 'profile' %}active{% endif %}">
+                    [ Profile ]
+                </a>
+                <a href="{{ url_for('settings') }}"
+                    class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}">
                     [ Settings ]
                 </a>
                 <a href="#" id="logout-link" class="nav-link">
@@ -49,7 +61,7 @@
             <div class="user-level">
                 <!-- 2G. Avatar Interface -->
                 <div id="ai-core-avatar" class="ai-core idle"></div>
-                
+
                 <span class="level-label">USER LEVEL</span>
                 <span class="level-value" id="user-level-display">--</span>
                 <div class="xp-progress-container">
@@ -68,9 +80,11 @@
     <div class="modal-overlay" id="command-palette-overlay">
         <div class="command-palette">
             <div style="position: relative;">
-                <input type="text" class="palette-input" id="palette-input" placeholder="> Type a command..." autocomplete="off">
+                <input type="text" class="palette-input" id="palette-input" placeholder="> Type a command..."
+                    autocomplete="off">
                 <!-- 2B. Voice Command Icon -->
-                <button id="voice-command-btn" class="voice-btn" title="Voice Command"><i class="fas fa-microphone"></i></button>
+                <button id="voice-command-btn" class="voice-btn" title="Voice Command"><i
+                        class="fas fa-microphone"></i></button>
             </div>
             <div class="palette-results" id="palette-results">
                 <!-- Results will be populated by JS -->
@@ -82,13 +96,25 @@
     <div id="shortcut-overlay" class="shortcut-overlay" style="display: none;">
         <div class="shortcut-grid">
             <h2><i class="fas fa-keyboard"></i> NEURAL SHORTCUTS</h2>
-            <div class="shortcut-item"><span class="key">CTRL</span> + <span class="key">K</span> <span>COMMAND PALETTE</span></div>
+            <div class="shortcut-item"><span class="key">CTRL</span> + <span class="key">K</span> <span>COMMAND
+                    PALETTE</span></div>
             <div class="shortcut-item"><span class="key">?</span> <span>TOGGLE HELP</span></div>
             <div class="shortcut-item"><span class="key">ESC</span> <span>ABORT / CLOSE</span></div>
-            <div class="shortcut-item"><span class="key">ALT</span> + <span class="key">P</span> <span>NEW PROJECT</span></div>
+            <div class="shortcut-item"><span class="key">ALT</span> + <span class="key">P</span> <span>NEW
+                    PROJECT</span></div>
         </div>
     </div>
 
+    <!-- 5. Generic Cyber Notification Overlay -->
+    <div id="cyber-notification" class="cyber-notification">
+        <div class="cyber-notification-content">
+            <h2 id="notify-title">NOTIFICATION</h2>
+            <p id="notify-message">Message content...</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='gamification.js') }}"></script>
+    <script src="{{ url_for('static', filename='runner.js') }}"></script>
     <script src="{{ url_for('static', filename='features.js') }}"></script>
     <script>
         // --- HIGH-END POLISH SCRIPT ---
@@ -137,7 +163,7 @@
         });
 
         // 2. Custom Cursor Logic
-        window.addEventListener('mousemove', function(e) {
+        window.addEventListener('mousemove', function (e) {
             const posX = e.clientX;
             const posY = e.clientY;
 
@@ -182,7 +208,7 @@
                 const rect = el.getBoundingClientRect();
                 const x = e.clientX - rect.left - rect.width / 2;
                 const y = e.clientY - rect.top - rect.height / 2;
-                
+
                 // Magnetic pull strength
                 el.style.transform = `translate(${x * 0.2}px, ${y * 0.2}px)`;
                 el.classList.add('magnetic-active');
@@ -222,7 +248,7 @@
         }
 
         // Keyboard Shortcut (Ctrl+K)
-        document.addEventListener('keydown', function(e) {
+        document.addEventListener('keydown', function (e) {
             if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
                 e.preventDefault();
                 togglePalette();
@@ -233,7 +259,7 @@
         });
 
         // Close on click outside
-        paletteOverlay.addEventListener('click', function(e) {
+        paletteOverlay.addEventListener('click', function (e) {
             if (e.target === paletteOverlay) {
                 togglePalette();
             }
@@ -264,14 +290,14 @@
             });
         }
 
-        paletteInput.addEventListener('input', function(e) {
+        paletteInput.addEventListener('input', function (e) {
             const query = e.target.value.toLowerCase();
             const filtered = commands.filter(cmd => cmd.name.toLowerCase().includes(query));
             renderResults(filtered);
         });
 
         // Keyboard navigation in palette
-        paletteInput.addEventListener('keydown', function(e) {
+        paletteInput.addEventListener('keydown', function (e) {
             const items = document.querySelectorAll('.palette-item');
             let selectedIndex = Array.from(items).findIndex(item => item.classList.contains('selected'));
 
@@ -297,17 +323,10 @@
         // User Level & Auth Check
         auth.onAuthStateChanged(user => {
             if (user) {
-                // User is signed in
-                const userRef = database.ref('users/' + user.uid + '/profile');
-                userRef.on('value', (snapshot) => {
-                    const data = snapshot.val();
-                    if (data && data.level) {
-                        document.getElementById('user-level-display').textContent = 'LVL ' + data.level;
-                    } else {
-                        // Default if no data
-                        document.getElementById('user-level-display').textContent = 'LVL 1';
-                    }
-                });
+                // Initialize Gamification for the global sidebar
+                if (typeof Gamification !== 'undefined') {
+                    Gamification.init(user.uid);
+                }
             } else {
                 // No user is signed in. Redirect to login.
                 window.location.href = '/login';
@@ -325,4 +344,5 @@
     </script>
     {% block extra_js %}{% endblock %}
 </body>
+
 </html>

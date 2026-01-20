@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+
+{% block title %}Project Dashboard // {{ project_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --cyan: #0ff;
+        --magenta: #f0f;
+        --yellow: #ff0;
+        --green: #0f0;
+        --red: #f00;
+        --blue: #00f;
+    }
+
+    .project-container {
+        display: grid;
+        grid-template-columns: 350px 1fr;
+        gap: 30px;
+        padding: 20px;
+        height: calc(100vh - 120px);
+    }
+
+    .sidebar-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .hud-card {
+        background: rgba(0, 0, 0, 0.8);
+        border: 1px solid #333;
+        padding: 20px;
+        border-radius: 8px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hud-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: var(--cyan);
+    }
+
+    .exp-bar-container {
+        height: 12px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        margin-top: 15px;
+        overflow: hidden;
+        border: 1px solid #333;
+    }
+
+    .exp-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--cyan), var(--blue));
+        width: 0%;
+        transition: width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .tasks-main {
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid #333;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .tasks-header {
+        padding: 20px;
+        border-bottom: 1px solid #333;
+        background: rgba(255, 255, 255, 0.02);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .tasks-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+    }
+
+    .task-entry {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        margin-bottom: 15px;
+        padding: 20px;
+        border-radius: 4px;
+        display: flex;
+        gap: 20px;
+        transition: all 0.3s;
+        position: relative;
+    }
+
+    .task-entry:hover {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(0, 255, 255, 0.2);
+        transform: translateX(5px);
+    }
+
+    .task-entry.completed {
+        border-color: var(--green);
+        opacity: 0.7;
+    }
+
+    .task-entry.completed::after {
+        content: 'COMPLETED';
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        color: var(--green);
+        font-size: 0.6rem;
+        font-family: 'Fira Code';
+        border: 1px solid var(--green);
+        padding: 2px 6px;
+    }
+
+    .task-checkbox {
+        width: 24px;
+        height: 24px;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        border: 2px solid #555;
+        border-radius: 4px;
+        cursor: pointer;
+        position: relative;
+        transition: 0.3s;
+    }
+
+    .task-checkbox:checked {
+        background: var(--green);
+        border-color: var(--green);
+    }
+
+    .task-checkbox:checked::after {
+        content: '\f00c';
+        font-family: 'Font Awesome 5 Free';
+        font-weight: 900;
+        color: #000;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 12px;
+    }
+
+    .task-info {
+        flex: 1;
+    }
+
+    .task-title {
+        font-size: 1.1rem;
+        margin-bottom: 5px;
+        color: #fff;
+    }
+
+    .task-desc {
+        font-size: 0.85rem;
+        color: #888;
+        margin-bottom: 10px;
+    }
+
+    .tag-badge {
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-family: 'Fira Code';
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .type-micro {
+        color: #aaa;
+        border: 1px solid #aaa;
+    }
+
+    .type-minor {
+        color: var(--cyan);
+        border: 1px solid var(--cyan);
+    }
+
+    .type-standard {
+        color: var(--yellow);
+        border: 1px solid var(--yellow);
+    }
+
+    .type-major {
+        color: var(--magenta);
+        border: 1px solid var(--magenta);
+    }
+
+    .type-epic {
+        color: var(--red);
+        border: 1px solid var(--red);
+        box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+    }
+
+    .lvl-up-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 100000;
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(10px);
+    }
+
+    @keyframes pulse-cyan {
+
+        0%,
+        100% {
+            text-shadow: 0 0 20px var(--cyan);
+        }
+
+        50% {
+            text-shadow: 0 0 40px var(--cyan), 0 0 60px var(--cyan);
+        }
+    }
+
+    .lvl-up-text {
+        font-size: 5rem;
+        color: var(--cyan);
+        font-family: 'Fira Code';
+        font-weight: 900;
+        animation: pulse-cyan 2s infinite;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.1);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #333;
+        border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #444;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="project-container">
+    <!-- Sidebar / HUD -->
+    <div class="sidebar-stats">
+        <div class="hud-card">
+            <div style="font-size: 0.7rem; color: var(--cyan); letter-spacing: 2px;">OPERATOR_RANK</div>
+            <div id="player-title" style="font-size: 1.2rem; margin-top: 5px; color: #fff; font-weight: bold;">NOVICE
+                SCRIPTER</div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 20px;">
+                <div id="player-level" style="font-size: 3rem; font-family: 'Fira Code', monospace; line-height: 1;">01
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 0.7rem; color: #888;">CURRENT_EXP</div>
+                    <div id="exp-value" style="font-family: 'Fira Code'; font-size: 1rem;">0 / 100</div>
+                </div>
+            </div>
+            <div class="exp-bar-container">
+                <div id="exp-bar-fill" class="exp-bar-fill"></div>
+            </div>
+        </div>
+
+        <div class="hud-card" style="border-left: 4px solid var(--magenta);">
+            <div style="font-size: 0.7rem; color: var(--magenta); letter-spacing: 2px;">PROJECT_METRICS</div>
+            <div style="margin-top: 15px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span style="font-size: 0.8rem; color: #888;">PROGRESS</span>
+                    <span id="project-progress-text" style="font-family: 'Fira Code';">0%</span>
+                </div>
+                <div class="exp-bar-container" style="height: 6px;">
+                    <div id="project-progress-fill" style="height: 100%; background: var(--magenta); width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-card" style="border-left: 4px solid var(--yellow); flex: 1;">
+            <div style="font-size: 0.7rem; color: var(--yellow); letter-spacing: 2px;">STREAK_STATUS</div>
+            <div id="streak-indicator" style="margin-top: 20px; font-size: 0.9rem; color: #888;">
+                <i class="fas fa-fire" style="color: #666;"></i> No active streak.
+                <p style="font-size: 0.7rem; margin-top: 10px;">Complete 3 tasks today for a 20% EXP bonus!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Task Feed -->
+    <div class="tasks-main">
+        <div class="tasks-header">
+            <div>
+                <h2 id="project-title" style="margin: 0; letter-spacing: 2px;">DEPLOY_WORKSPACE</h2>
+                <p id="project-sub" style="font-size: 0.8rem; color: #666; margin: 5px 0 0;">SYSTEM ACTIVE // SECTOR-01
+                </p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="glass-button secondary small" onclick="window.location.href='/dashboard'">EXIT</button>
+            </div>
+        </div>
+
+        <div id="tasks-feed" class="tasks-list">
+            <div style="text-align: center; color: #444; margin-top: 100px;">
+                <i class="fas fa-spinner fa-spin fa-2x"></i><br><br>
+                UPLINKING TO CLOUD STORAGE...
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Level Up Overlay -->
+<div id="lvl-up-overlay" class="lvl-up-overlay">
+    <div style="font-size: 1.5rem; color: #fff; margin-bottom: 20px; letter-spacing: 5px;">RANK_INCREMENTED</div>
+    <div class="lvl-up-text">LEVEL UP!</div>
+    <div id="new-rank-title" style="font-size: 1.2rem; color: var(--cyan); margin: 20px 0; font-family: 'Fira Code';">
+        NOVICE SCRIPTER</div>
+    <div style="color: #888; font-size: 0.9rem; margin-top: 40px;">Uplink successful. Your capabilities have expanded.
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='gamification.js') }}"></script>
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const projectId = urlParams.get('projectId');
+    let currentProject = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        auth.onAuthStateChanged(user => {
+            if (user && projectId) {
+                loadProjectData(user.uid, projectId);
+            } else if (!user) {
+                window.location.href = '/login';
+            }
+        });
+    });
+
+    function loadProjectData(uid, pid) {
+        const ref = database.ref(`users/${uid}/projects/${pid}`);
+        ref.on('value', snapshot => {
+            const data = snapshot.val();
+            if (data) {
+                currentProject = data;
+                renderDashboard(data);
+                updateProgress(data);
+            }
+        });
+
+        // Initialize Gamification for this session
+        Gamification.init(uid);
+    }
+
+    function renderDashboard(data) {
+        document.getElementById('project-title').textContent = (data.project_name || 'MISSION').toUpperCase();
+        document.getElementById('project-sub').textContent = `ACTIVE MISSION // GOAL: ${data.goal.substring(0, 100)}${data.goal.length > 100 ? '...' : ''}`;
+
+        const feed = document.getElementById('tasks-feed');
+        if (!data.tasks) {
+            feed.innerHTML = '<p style="color: #666; text-align: center;">No tasks found.</p>';
+            return;
+        }
+
+        feed.innerHTML = data.tasks.map((task, index) => {
+            const completed = task.completed || false;
+            const typeClass = `type-${task.task_type?.toLowerCase() || 'standard'}`;
+            return `
+                <div class="task-entry ${completed ? 'completed' : ''}">
+                    <input type="checkbox" class="task-checkbox" ${completed ? 'checked' : ''} onchange="handleTaskToggle(${index}, this.checked)">
+                    <div class="task-info">
+                        <div style="display:flex; justify-content:space-between; align-items: baseline;">
+                            <h4 class="task-title">${task.title}</h4>
+                            <span class="tag-badge ${typeClass}">${task.task_type || 'Standard'}</span>
+                        </div>
+                        <p class="task-desc">${task.description}</p>
+                        <div style="display:flex; gap: 15px; font-size: 0.7rem; color: #555; font-family: 'Fira Code';">
+                            <span><i class="fas fa-clock"></i> ${task.estimated_hours}H EST</span>
+                            <span><i class="fas fa-tag"></i> ${task.milestone}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updateProgress(data) {
+        if (!data.tasks) return;
+        const total = data.tasks.length;
+        const completed = data.tasks.filter(t => t.completed).length;
+        const progress = Math.round((completed / total) * 100);
+
+        document.getElementById('project-progress-text').textContent = progress + '%';
+        document.getElementById('project-progress-fill').style.width = progress + '%';
+    }
+
+    function handleTaskToggle(index, isChecked) {
+        if (!currentProject) return;
+
+        const user = auth.currentUser;
+        if (user) {
+            const task = currentProject.tasks[index];
+            const updates = {};
+            updates[`users/${user.uid}/projects/${projectId}/tasks/${index}/completed`] = isChecked;
+
+            database.ref().update(updates).then(() => {
+                if (isChecked) {
+                    Gamification.awardTaskEXP(task.task_type || 'Standard', task.title);
+                    Features.showCyberNotification('TASK COMPLETE', 'DATA SHARD PROCESSED // EXPERTISE GAINED', 2000);
+                }
+            });
+        }
+    }
+</script>
+{% endblock %}

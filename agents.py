@@ -1,27 +1,63 @@
 import json
+import re
 import time
 from datetime import datetime, timedelta
 from typing import Dict, List, Any
 
 def validate_json_response(response_text: str) -> Dict[str, Any]:
-    """Validate and parse JSON response from Gemini."""
+    """Validate and parse JSON response from Gemini with aggressive cleaning for common AI issues."""
     try:
-        # Try to extract JSON from the response
-        # Sometimes Gemini wraps JSON in markdown
+        # 1. Extraction from Markdown code blocks
+        json_str = response_text.strip()
         if '```json' in response_text:
-            start = response_text.find('```json') + 7
-            end = response_text.find('```', start)
-            json_str = response_text[start:end].strip()
+            json_str = response_text.split('```json')[1].split('```')[0].strip()
         elif '```' in response_text:
-            start = response_text.find('```') + 3
-            end = response_text.find('```', start)
-            json_str = response_text[start:end].strip()
-        else:
-            json_str = response_text.strip()
+            json_str = response_text.split('```')[1].split('```')[0].strip()
         
+        # 2. Aggressive Cleaning
+        # Remove trailing commas in objects and arrays
+        json_str = re.sub(r',\s*([\]}])', r'\1', json_str)
+        # Remove single-line comments (// comment)
+        json_str = re.sub(r'^\s*//.*|(?<=\s)//.*', '', json_str, flags=re.MULTILINE)
+        # Remove common non-json prefixes/suffixes if any
+        if not json_str.startswith('{'):
+            start_idx = json_str.find('{')
+            if start_idx != -1:
+                json_str = json_str[start_idx:]
+        if not json_str.endswith('}'):
+            end_idx = json_str.rfind('}')
+            if end_idx != -1:
+                json_str = json_str[:end_idx+1]
+
         return json.loads(json_str)
-    except json.JSONDecodeError as e:
+    except (json.JSONDecodeError, IndexError, ValueError) as e:
+        # Log the raw text for debugging if needed (app log will catch the raised error)
+        print(f"DEBUG: Failed to parse JSON. Raw text excerpt: {response_text[:200]}...")
         raise ValueError(f"Invalid JSON response: {e}")
+
+def generate_with_retry(client, model: str, prompt: str, retries: int = 5, initial_delay: int = 5):
+    """Generate content with retry logic for rate limits (429)."""
+    delay = initial_delay
+    for attempt in range(retries):
+        try:
+            return client.models.generate_content(model=model, contents=prompt)
+        except Exception as e:
+            error_str = str(e)
+            if "429" in error_str or "RESOURCE_EXHAUSTED" in error_str or "503" in error_str:
+                # Try to find strict wait time in error message
+                wait_match = re.search(r'retry in (\d+(\.\d+)?)s', error_str)
+                if wait_match:
+                    wait_time = float(wait_match.group(1)) + 1.0 # Add 1s buffer
+                    print(f"DEBUG: Rate limit hit. API requested wait of {wait_time:.2f}s...")
+                    time.sleep(wait_time)
+                    continue
+                
+                if attempt < retries - 1:
+                    print(f"DEBUG: Rate limit hit. Retrying in {delay}s...")
+                    time.sleep(delay)
+                    delay *= 2  # Exponential backoff
+                    continue
+            raise e
 
 def decomposition_agent(goal: str, start_date: str, deadline: str, hours_per_week: int, model: str, client) -> Dict[str, Any]:
     """
@@ -44,7 +80,8 @@ Return a JSON object with this exact structure:
       "milestone": "Milestone name",
       "estimated_hours": 8,
       "dependencies": [],
-      "deliverable": "What will be delivered"
+      "deliverable": "What will be delivered",
+      "task_type": "Standard" 
     }}
   ],
   "milestones": [
@@ -62,9 +99,12 @@ Requirements:
 - Include realistic time estimates (total should fit within the timeline)
 - Identify dependencies between tasks
 - Group tasks into logical milestones
-- Ensure tasks can be completed by one person working {hours_per_week} hours per week"""
+- Assign a "task_type" to each task based on complexity: "Micro" (1-2h), "Minor" (3-5h), "Standard" (6-12h), "Major" (13-24h).
+- Ensure tasks can be completed by one person working {hours_per_week} hours per week.
+- IMPORTANT: DO NOT include any comments, trailing commas, or markdown outside the code block. Return ONLY valid JSON.
+"""
 
-    response = client.models.generate_content(model=model, contents=prompt)
+    response = generate_with_retry(client, model, prompt)
     return validate_json_response(response.text)
 
 def prioritization_agent(tasks: List[Dict[str, Any]], model: str, client) -> List[Dict[str, Any]]:
@@ -109,9 +149,11 @@ Priority Labels:
 - Medium: Score 15-21  
 - Low: Score 3-14
 
-Keep all original task fields and add the new priority fields."""
+Keep all original task fields and add the new priority fields.
+IMPORTANT: DO NOT include any comments, trailing commas, or markdown outside the code block. Return ONLY valid JSON.
+"""
 
-    response = client.models.generate_content(model=model, contents=prompt)
+    response = generate_with_retry(client, model, prompt)
     result = validate_json_response(response.text)
     return result.get('tasks', [])
 
@@ -159,9 +201,11 @@ Schedule Requirements:
 - Assign specific hours to specific tasks each week
 - Ensure no week exceeds {hours_per_week} hours
 - Respect task dependencies (don't schedule dependent tasks before prerequisites)
-- Include week numbers and dates"""
+- Include week numbers and dates
+IMPORTANT: DO NOT include any comments, trailing commas, or markdown outside the code block. Return ONLY valid JSON.
+"""
 
-    response = client.models.generate_content(model=model, contents=prompt)
+    response = generate_with_retry(client, model, prompt)
     result = validate_json_response(response.text)
     return result.get('schedule', [])
 
@@ -200,9 +244,11 @@ Return a JSON object:
   ]
 }}
 
-Focus on realistic, specific risks that could actually occur during project execution."""
+Focus on realistic, specific risks that could actually occur during project execution.
+IMPORTANT: DO NOT include any comments, trailing commas, or markdown outside the code block. Return ONLY valid JSON.
+"""
 
-    response = client.models.generate_content(model=model, contents=prompt)
+    response = generate_with_retry(client, model, prompt)
     result = validate_json_response(response.text)
     return result.get('risks', [])
 
@@ -243,9 +289,11 @@ Return a JSON object:
   ]
 }}
 
-Provide 8-12 specific optimizations that would meaningfully improve the project plan."""
+Provide 8-12 specific optimizations that would meaningfully improve the project plan.
+IMPORTANT: DO NOT include any comments, trailing commas, or markdown outside the code block. Return ONLY valid JSON.
+"""
 
-    response = client.models.generate_content(model=model, contents=prompt)
+    response = generate_with_retry(client, model, prompt)
     result = validate_json_response(response.text)
     return result.get('optimizations', [])
 

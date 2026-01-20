@@ -6,7 +6,7 @@ import base64
 from flask_cors import CORS
 try:
     from google import genai
-except Exception:
+except ImportError:
     genai = None
 from dotenv import load_dotenv
 from utils import save_project_to_file, load_project_from_file, generate_csv, generate_pdf, generate_ics
@@ -18,20 +18,57 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app)
 
-# Configure Gemini API
-gemini_api_key = os.getenv('GEMINI_API_KEY')
-
-# Initialize the new Google GenAI client when available
-if gemini_api_key and genai is not None:
-    try:
-        client = genai.Client(api_key=gemini_api_key)
-    except Exception:
-        client = None
+# Configure Gemini API with Key Rotation
+GEMINI_KEYS = [
+    os.getenv('GEMINI_API_KEY'), # Key 1 (from .env)
+    "AIzaSyBt9GW0kJtvt_Wy5gk4tNxUmzHgb_THHig",
+    "AIzaSyCUKzG-RzqTyUVg1vxhXSK3Z6JBHw5RhBo",
+    "AIzaSyC8Y9tS7MyTqLtkdlQqC1QA4GmZObvHvWQ"
+]
+# Filter out None values
+GEMINI_KEYS = [k for k in GEMINI_KEYS if k]
+# Helper: Rotate API Keys
+GEMINI_KEYS_ENV = os.getenv('GEMINI_KEYS', '')
+if GEMINI_KEYS_ENV:
+    GEMINI_KEYS = [k.strip() for k in GEMINI_KEYS_ENV.split(',') if k.strip()]
 else:
-    client = None
+    GEMINI_KEYS = []
+    # Fallback to single key if list not provided (legacy support)
+    single_key = os.getenv('GEMINI_API_KEY')
+    if single_key:
+        GEMINI_KEYS.append(single_key)
 
-# Model id (kept even if client is None so callers can see the intended model)
-model = "gemini-2.5-flash"
+current_key_index = 0
+
+def get_next_client():
+    global current_key_index
+    if not GEMINI_KEYS:
+        print("CRITICAL WARNING: No Gemini API keys found in environment variables (GEMINI_KEYS or GEMINI_API_KEY).")
+        return None
+    
+    api_key = GEMINI_KEYS[current_key_index]
+    # Rotate for next time
+    current_key_index = (current_key_index + 1) % len(GEMINI_KEYS)
+    
+    # Configure client
+    try:
+        if genai:
+            return genai.Client(api_key=api_key)
+        return None
+    except Exception as e:
+        print(f"Error configuring API key {api_key[:5]}...: {e}")
+        return None
+
+# Initial client
+client = get_next_client()
+
+# Prioritized models: 2.5-Flash (requested), 2.0 series as backup
+MODELS_FALLBACK = [
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-2.0-flash-exp"
+]
 
 # Ensure storage directory exists
 os.makedirs('storage', exist_ok=True)
@@ -46,6 +83,20 @@ def index():
     """Render the main application interface."""
     return render_template('index.html')
 
+@app.route('/debug/models')
+def list_models():
+    """Debug route to list available models."""
+    if not client:
+        return jsonify({'error': 'Client not initialized'}), 500
+    
+    try:
+        models = []
+        for m in client.models.list():
+            models.append(m.name)
+        return jsonify({'models': models})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/login')
 def login():
     """Render the login/signup page."""
@@ -55,6 +106,11 @@ def login():
 def dashboard():
     """Render the Mission Control dashboard."""
     return render_template('dashboard.html')
+
+@app.route('/project_dashboard')
+def project_dashboard():
+    """Render the project-specific dashboard."""
+    return render_template('project_dashboard.html')
 
 @app.route('/projects')
 def projects():
@@ -66,10 +122,18 @@ def analytics():
     """Render the Analytics page."""
     return render_template('analytics.html')
 
+@app.route('/profile')
+def profile():
+    return render_template('profile.html')
+
 @app.route('/settings')
 def settings():
     """Render the Settings page."""
     return render_template('settings.html')
+
+@app.route('/presentation')
+def presentation():
+    return render_template('presentation.html')
 
 @app.route('/image/<path:filename>')
 def serve_image(filename):
@@ -157,15 +221,41 @@ def generate_plan():
                 }
             }
         else:
-            # Run the multi-agent planning pipeline
-            plan_result = run_planning_pipeline(
-                goal=data['goal'],
-                start_date=data['start_date'],
-                deadline=data['deadline'],
-                hours_per_week=data['hours_per_week'],
-                model=model,
-                client=client
-            )
+            # Run the multi-agent planning pipeline with fallback support
+            plan_result = None
+            last_error = None
+            
+            for model_name in MODELS_FALLBACK:
+                try:
+                    # Get a fresh client for this attempt (rotates keys)
+                    attempt_client = get_next_client()
+                    if not attempt_client:
+                         attempt_client = client # Fallback to initial if rotation fails
+
+                    app.logger.info(f"Attempting plan generation with {model_name}...")
+                    plan_result = run_planning_pipeline(
+                        goal=data['goal'],
+                        start_date=data['start_date'],
+                        deadline=data['deadline'],
+                        hours_per_week=data['hours_per_week'],
+                        model=model_name,
+                        client=attempt_client
+                    )
+                    # Track which model was used
+                    plan_result['model_used'] = model_name
+                    break 
+                except Exception as e:
+                    last_error = str(e)
+                    # Check for 503 (Overloaded), 429 (Rate Limit), or 404 (Not Found) to trigger fallback
+                    if any(err in last_error.upper() for err in ["503", "OVERLOADED", "429", "404", "NOT_FOUND"]):
+                        app.logger.warning(f"Model {model_name} unavailable ({last_error}). Switching to fallback...")
+                        continue
+                    else:
+                        # Re-raise if it's a structural or auth error
+                        raise e
+            
+            if not plan_result:
+                raise ValueError(f"Plan generation failed after trying all fallback models. Last error: {last_error}")
         
         # Log performance metrics
         if 'performance_metrics' in plan_result:
@@ -189,6 +279,11 @@ def save_project():
             return jsonify({'error': 'Missing project_name or project_data'}), 400
         
         project_name = data['project_name']
+        # Sanitize project name
+        project_name = "".join(c for c in project_name if c.isalnum() or c in (' ', '-', '_')).strip()
+        if not project_name:
+            return jsonify({'error': 'Invalid project name'}), 400
+            
         project_data = data['project_data']
         
         # Add metadata
@@ -211,6 +306,8 @@ def save_project():
 def load_project(project_name):
     """Load a project from the storage system."""
     try:
+        # Sanitize project name
+        project_name = "".join(c for c in project_name if c.isalnum() or c in (' ', '-', '_')).strip()
         project_data = load_project_from_file(project_name)
         
         if project_data:
@@ -240,6 +337,24 @@ def list_projects():
     except Exception as e:
         app.logger.error(f"Error listing projects: {str(e)}")
         return jsonify({'error': 'Failed to list projects'}), 500
+
+@app.route('/api/delete_project/<project_name>', methods=['DELETE'])
+def delete_project(project_name):
+    """Delete a project from the storage system."""
+    try:
+        # Sanitize project name
+        project_name = "".join(c for c in project_name if c.isalnum() or c in (' ', '-', '_')).strip()
+        filename = f"storage/{project_name}.json"
+        
+        if os.path.exists(filename):
+            os.remove(filename)
+            return jsonify({'message': f'Project {project_name} deleted successfully'})
+        else:
+            return jsonify({'error': 'Project not found'}), 404
+    
+    except Exception as e:
+        app.logger.error(f"Error deleting project: {str(e)}")
+        return jsonify({'error': 'Failed to delete project'}), 500
 
 @app.route('/api/export_csv', methods=['POST'])
 def export_csv():

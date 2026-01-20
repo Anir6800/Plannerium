@@ -56,36 +56,6 @@
         color: #000;
     }
 
-    /* Focus Mode */
-    body.focus-mode .sidebar {
-        display: none;
-    }
-    body.focus-mode .main-content {
-        margin-left: 0;
-        padding: 20px;
-        max-width: 800px;
-        margin: 0 auto;
-    }
-    body.focus-mode .header-controls, 
-    body.focus-mode .project-inputs {
-        display: none;
-    }
-    
-    .focus-exit-btn {
-        display: none;
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 1000;
-    }
-    
-    body.focus-mode .focus-exit-btn {
-        display: block;
-    }
-
-    .focus-toolbar { display: none !important; }
-    body.focus-mode .focus-toolbar { display: flex !important; }
-
     /* Results Area */
     .results-area {
         margin-top: 40px;
@@ -93,7 +63,7 @@
         padding-top: 20px;
         display: none;
     }
-    
+
     .task-item {
         border: 1px solid #333;
         padding: 15px;
@@ -102,7 +72,7 @@
         justify-content: space-between;
         align-items: center;
     }
-    
+
     .task-checkbox {
         margin-right: 10px;
         accent-color: #fff;
@@ -111,68 +81,57 @@
 {% endblock %}
 
 {% block content %}
-    <button class="btn-terminal focus-exit-btn" onclick="toggleFocusMode()">[ EXIT FOCUS ]</button>
+<!-- 1. Data Bank Grid -->
+<div class="data-bank-section">
+    <h2><i class="fas fa-database"></i> DATA BANK // MEMORY SHARDS</h2>
+    <div id="data-bank-grid" class="data-bank-grid">
+        <!-- Shards injected by features.js -->
+        <div class="loading-shards">SCANNING ARCHIVES...</div>
+    </div>
+</div>
 
-    <!-- Focus Mode Toolbar (Visible only in Focus Mode) -->
-    <div class="focus-toolbar" style="display: none; position: fixed; top: 20px; left: 20px; z-index: 1000; display: flex; gap: 10px;">
-        <!-- 2E. Sonic Focus -->
-        <button id="sonic-focus-btn" class="btn-terminal"><i class="fas fa-volume-mute"></i> SONIC FOCUS</button>
-        
-        <!-- 2I. Bio-Rhythm -->
-        <button id="bio-rhythm-btn" class="btn-terminal"><i class="fas fa-hourglass-start"></i> START CYCLE</button>
-        <span id="focus-timer-display" style="color: #fff; font-family: 'Fira Code'; align-self: center; margin-left: 10px;">25:00 [WORK]</span>
+<div class="project-inputs">
+    <h1>New Mission Protocol</h1>
+    <p>Define parameters for AI generation.</p>
+    <br>
+
+    <!-- 2D. Chrono-Shift Slider -->
+    <div class="chrono-shift-container">
+        <label class="terminal-label"><i class="fas fa-history"></i> CHRONO-SHIFT (HISTORY RESTORE)</label>
+        <input type="range" id="chrono-slider" min="0" max="0" value="0" class="cyber-slider">
     </div>
 
-    <!-- 1. Data Bank Grid -->
-    <div class="data-bank-section">
-        <h2><i class="fas fa-database"></i> DATA BANK // MEMORY SHARDS</h2>
-        <div id="data-bank-grid" class="data-bank-grid">
-            <!-- Shards injected by features.js -->
-            <div class="loading-shards">SCANNING ARCHIVES...</div>
-        </div>
+    <div class="terminal-input-group">
+        <label class="terminal-label">MISSION_OBJECTIVE</label>
+        <input type="text" id="goal" class="terminal-input" placeholder="> Enter project goal...">
     </div>
 
-    <div class="project-inputs">
-        <h1>New Mission Protocol</h1>
-        <p>Define parameters for AI generation.</p>
-        <br>
-
-        <!-- 2D. Chrono-Shift Slider -->
-        <div class="chrono-shift-container">
-            <label class="terminal-label"><i class="fas fa-history"></i> CHRONO-SHIFT (HISTORY RESTORE)</label>
-            <input type="range" id="chrono-slider" min="0" max="0" value="0" class="cyber-slider">
+    <div style="display: flex; gap: 20px;">
+        <div class="terminal-input-group" style="flex: 1;">
+            <label class="terminal-label">START_DATE</label>
+            <input type="date" id="start-date" class="terminal-input">
         </div>
-
-        <div class="terminal-input-group">
-            <label class="terminal-label">MISSION_OBJECTIVE</label>
-            <input type="text" id="goal" class="terminal-input" placeholder="> Enter project goal...">
+        <div class="terminal-input-group" style="flex: 1;">
+            <label class="terminal-label">DEADLINE</label>
+            <input type="date" id="deadline" class="terminal-input">
         </div>
-
-        <div style="display: flex; gap: 20px;">
-            <div class="terminal-input-group" style="flex: 1;">
-                <label class="terminal-label">START_DATE</label>
-                <input type="date" id="start-date" class="terminal-input">
-            </div>
-            <div class="terminal-input-group" style="flex: 1;">
-                <label class="terminal-label">DEADLINE</label>
-                <input type="date" id="deadline" class="terminal-input">
-            </div>
-            <div class="terminal-input-group" style="flex: 1;">
-                <label class="terminal-label">HOURS_PER_WEEK</label>
-                <input type="number" id="hours-per-week" class="terminal-input" value="20">
-            </div>
+        <div class="terminal-input-group" style="flex: 1;">
+            <label class="terminal-label">HOURS_PER_WEEK</label>
+            <input type="number" id="hours-per-week" class="terminal-input" value="20">
         </div>
 
         <div class="action-bar">
             <button class="btn-terminal" onclick="generatePlan()">[ INITIATE SEQUENCE ]</button>
-            <button class="btn-terminal" onclick="toggleFocusMode()">[ ENTER FOCUS MODE ]</button>
         </div>
     </div>
 
-    <div id="results-area" class="results-area">
-        <h2>Mission Plan</h2>
-        <div id="tasks-container"></div>
-    </div>
+</div>
+</div>
+
+<div id="results-area" class="results-area">
+    <h2>Mission Plan</h2>
+    <div id="tasks-container"></div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -182,10 +141,6 @@
     const nextMonth = new Date();
     nextMonth.setMonth(nextMonth.getMonth() + 1);
     document.getElementById('deadline').valueAsDate = nextMonth;
-
-    function toggleFocusMode() {
-        document.body.classList.toggle('focus-mode');
-    }
 
     async function generatePlan() {
         const goal = document.getElementById('goal').value;
@@ -216,17 +171,36 @@
         try {
             // Wait for both
             const [_, data] = await Promise.all([animationPromise, apiPromise]);
-            
+
             if (data.error) throw new Error(data.error);
 
             renderTasks(data.tasks);
             saveToFirebase(data);
-            
+
+            // Show Agent Performance Visuals (Reveals actual time taken per agent)
+            if (data.performance_metrics) {
+                await Features.revealAgentResults(data.performance_metrics);
+            }
+
             // Success Transition
             Features.finishAgentSequence(true);
-            
+
             setTimeout(() => {
                 Features.closeAgentOverlay();
+
+                // 3. Plan Generated Popup
+                setTimeout(() => {
+                    Features.showCyberNotification('MISSION PLAN DATA', 'STRATEGIC PROTOCOLS UPLOADED', 3000);
+
+                    // 4. AI Performance Popup
+                    setTimeout(() => {
+                        const time = data.performance_metrics ? data.performance_metrics.total_time : '?.??';
+                        const model = data.model_used ? data.model_used.toUpperCase() : 'AI_CORE';
+                        Features.showCyberNotification('NEURAL METRICS', `GENERATED BY ${model} IN ${time}s`, 4000);
+                    }, 3500);
+
+                }, 800);
+
             }, 1500);
 
         } catch (error) {
@@ -263,7 +237,7 @@
                 created_at: new Date().toISOString(),
                 status: 'active'
             });
-            
+
             // Log activity
             database.ref('users/' + user.uid + '/activity').push({
                 message: `New mission initiated: ${planData.goal.substring(0, 20)}...`,

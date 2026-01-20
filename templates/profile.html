@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Profile // Identity{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        display: flex;
+        gap: 30px;
+        align-items: center;
+        margin-bottom: 40px;
+        border-bottom: 1px solid #333;
+        padding-bottom: 30px;
+    }
+
+    .avatar-large {
+        width: 100px;
+        height: 100px;
+        background: #111;
+        border: 2px solid var(--cyan);
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
+    }
+
+    .avatar-large i {
+        font-size: 3rem;
+        color: var(--cyan);
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        color: #888;
+        font-size: 0.8rem;
+        margin-bottom: 5px;
+        letter-spacing: 1px;
+    }
+
+    .cyber-input {
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid #333;
+        color: #fff;
+        padding: 10px 15px;
+        font-family: 'Fira Code', monospace;
+        width: 300px;
+        transition: 0.3s;
+    }
+
+    .cyber-input:focus {
+        border-color: var(--cyan);
+        box-shadow: 0 0 10px rgba(0, 255, 255, 0.1);
+        outline: none;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 40px;
+    }
+
+    .stat-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid #333;
+        padding: 20px;
+        border-radius: 4px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card h3 {
+        font-size: 2rem;
+        margin: 10px 0 0;
+        color: #fff;
+        font-family: 'Fira Code';
+    }
+
+    .stat-card span {
+        font-size: 0.7rem;
+        color: var(--cyan);
+        letter-spacing: 2px;
+    }
+
+    .section-title {
+        font-size: 1.2rem;
+        color: #fff;
+        border-left: 3px solid var(--magenta);
+        padding-left: 15px;
+        margin: 40px 0 20px;
+        letter-spacing: 2px;
+    }
+
+    .history-list {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #333;
+        background: rgba(0, 0, 0, 0.3);
+    }
+
+    .history-item {
+        padding: 15px;
+        border-bottom: 1px solid #333;
+        display: flex;
+        gap: 15px;
+        font-size: 0.9rem;
+    }
+
+    .history-item:last-child {
+        border-bottom: none;
+    }
+
+    .history-time {
+        color: #666;
+        font-family: 'Fira Code';
+        font-size: 0.8rem;
+        min-width: 150px;
+    }
+
+    .project-list-profile {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+    }
+
+    .project-card-mini {
+        border: 1px solid #333;
+        background: rgba(255, 255, 255, 0.02);
+        padding: 15px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .project-card-mini:hover {
+        border-color: var(--cyan);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 1000px; margin: 0 auto;">
+
+    <!-- Header / Identity -->
+    <div class="profile-header">
+        <div class="avatar-large">
+            <i class="fas fa-user-astronaut"></i>
+        </div>
+        <div>
+            <h1 style="margin: 0; font-size: 2.5rem;">OPERATOR_PROFILE</h1>
+            <p style="color: #666; margin-top: 5px;">ID: <span id="uid-display">LOADING...</span></p>
+        </div>
+    </div>
+
+    <!-- Identity Settings -->
+    <div class="form-group">
+        <label>CODENAME (DISPLAY NAME)</label>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="username-input" class="cyber-input" placeholder="Enter Codename">
+            <button class="glass-button secondary" onclick="saveProfile()">UPDATE_IDENTITY</button>
+        </div>
+        <p style="font-size: 0.7rem; color: #555; margin-top: 5px;">This name will appear on the Global Network
+            Leaderboard.</p>
+    </div>
+
+    <!-- Core Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span>CURRENT RANK</span>
+            <h3 id="rank-display">--</h3>
+        </div>
+        <div class="stat-card">
+            <span>TOTAL EXPERIENCE</span>
+            <h3 id="exp-total">0 XP</h3>
+        </div>
+        <div class="stat-card">
+            <span>PROJECTS ACTIVE</span>
+            <h3 id="projects-count">0</h3>
+        </div>
+    </div>
+
+    <!-- Projects -->
+    <h2 class="section-title">ACTIVE_MISSIONS</h2>
+    <div id="projects-list" class="project-list-profile">
+        <p style="color: #666;">Scanning archives...</p>
+    </div>
+
+    <!-- History -->
+    <h2 class="section-title">SYSTEM_LOGS (HISTORY)</h2>
+    <div id="history-list" class="history-list">
+        <!-- Injected -->
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            document.getElementById('uid-display').textContent = user.uid;
+
+            // Load Profile Data
+            const userRef = database.ref('users/' + user.uid);
+            userRef.on('value', snapshot => {
+                const data = snapshot.val() || {};
+                const profile = data.profile || {};
+
+                // 1. Identity
+                document.getElementById('username-input').value = profile.username || user.displayName || '';
+
+                // 2. Stats
+                const exp = profile.exp || 0;
+                document.getElementById('exp-total').textContent = `${exp} XP`;
+
+                // Calculate Rank (Simple logic matching gamification.js mostly)
+                const level = Math.floor(exp / 1000) + 1; // Assuming 1000xp per level approx or use explicit field
+                // Actually gamification.js might store 'rankTitle'. Let's use that if available.
+                document.getElementById('rank-display').textContent = profile.rankTitle || `LEVEL ${level}`;
+
+                // 3. Projects
+                const projects = data.projects || {};
+                const pList = document.getElementById('projects-list');
+                const projectKeys = Object.keys(projects);
+                document.getElementById('projects-count').textContent = projectKeys.length;
+
+                if (projectKeys.length === 0) {
+                    pList.innerHTML = '<p style="color:#666">No active missions found.</p>';
+                } else {
+                    pList.innerHTML = '';
+                    projectKeys.forEach(key => {
+                        const p = projects[key];
+                        const div = document.createElement('div');
+                        div.className = 'project-card-mini';
+                        div.onclick = () => window.location.href = `/projects/dashboard?projectId=${key}`;
+                        div.innerHTML = `
+                            <div style="color: var(--cyan); font-weight: bold; margin-bottom: 5px;">${(p.project_name || 'UNTITLED').toUpperCase()}</div>
+                            <div style="font-size: 0.8rem; color: #888;">${p.status || 'ACTIVE'} // ${(p.tasks || []).length} TASKS</div>
+                        `;
+                        pList.appendChild(div);
+                    });
+                }
+
+                // 4. Activity History
+                const activity = data.activity || {};
+                const historyDiv = document.getElementById('history-list');
+                const acts = Object.values(activity).reverse(); // Newest first
+
+                if (acts.length === 0) {
+                    historyDiv.innerHTML = '<div style="padding:15px; color:#666;">No logs recorded.</div>';
+                } else {
+                    historyDiv.innerHTML = acts.map(a => `
+                        <div class="history-item">
+                            <div class="history-time">${new Date(a.timestamp).toLocaleString()}</div>
+                            <div style="color: #ccc;">${a.message}</div>
+                        </div>
+                    `).join('');
+                }
+            });
+        }
+    });
+
+    function saveProfile() {
+        const user = auth.currentUser;
+        const newName = document.getElementById('username-input').value.trim();
+
+        if (!user || !newName) return;
+
+        // Update Firebase Auth Profile
+        user.updateProfile({
+            displayName: newName
+        }).then(() => {
+            // Update Database Profile
+            database.ref('users/' + user.uid + '/profile').update({
+                username: newName
+            }).then(() => {
+                Features.showCyberNotification('IDENTITY UPDATED', 'NEW CODENAME REGISTERED', 2000);
+            });
+        }).catch(err => {
+            alert("Error updating profile: " + err.message);
+        });
+    }
+</script>
+{% endblock %}

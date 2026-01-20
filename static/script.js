@@ -16,12 +16,15 @@ document.addEventListener('DOMContentLoaded', () => {
     initGamification();
     initCyberMode();
     initTheme();
-    
+
     // Check for project ID in URL
     const urlParams = new URLSearchParams(window.location.search);
     const projectId = urlParams.get('projectId');
     if (projectId) {
         loadProjectFromURL(projectId);
+    } else {
+        // Load projects from local storage API
+        listProjectsLocal();
     }
 });
 
@@ -35,20 +38,20 @@ function loadProjectFromURL(projectId) {
                     currentPlan = project;
                     currentProjectId = projectId;
                     currentProjectName = project.project_name || 'Untitled Project';
-                    
+
                     // Populate inputs
                     if (document.getElementById('goal')) document.getElementById('goal').value = project.goal || '';
                     if (document.getElementById('start-date')) document.getElementById('start-date').value = project.start_date || '';
                     if (document.getElementById('deadline')) document.getElementById('deadline').value = project.deadline || '';
                     if (document.getElementById('hours-per-week')) document.getElementById('hours-per-week').value = project.hours_per_week || 20;
-                    
+
                     // Render Plan
                     renderPlan(project);
-                    
+
                     // Show Results Section
                     document.getElementById('results-section').style.display = 'block';
                     scrollToSection('results-section');
-                    
+
                     showToast('Project Loaded: ' + currentProjectName, 'success');
                 } else {
                     showToast('Project not found', 'error');
@@ -68,24 +71,24 @@ function calculateTimeLeft(deadline) {
     const now = new Date();
     const deadlineDate = new Date(deadline);
     const timeLeft = deadlineDate.getTime() - now.getTime();
-    
+
     if (timeLeft <= 0) return { days: 0, hours: 0, minutes: 0, overdue: true };
-    
+
     const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
     const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
     const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
-    
+
     return { days, hours, minutes, overdue: false };
 }
 
 function calculateTimeTaken(taskId, estimatedHours) {
     if (!timeTracking.taskTimers[taskId]) return 0;
-    
+
     const startTime = timeTracking.taskTimers[taskId].startTime;
     const now = new Date().getTime();
     const elapsedMs = now - startTime;
     const elapsedHours = elapsedMs / (1000 * 60 * 60);
-    
+
     return {
         elapsed: elapsedHours,
         estimated: estimatedHours,
@@ -109,7 +112,7 @@ function completeTask(taskId, estimatedHours) {
         const timerData = timeTracking.taskTimers[taskId];
         timerData.completed = true;
         timerData.endTime = new Date().getTime();
-        
+
         const actualHours = (timerData.endTime - timerData.startTime) / (1000 * 60 * 60);
         timeTracking.actualTimes[taskId] = {
             estimated: estimatedHours,
@@ -121,19 +124,19 @@ function completeTask(taskId, estimatedHours) {
 
 function getProjectProgress() {
     if (!currentPlan || !currentPlan.tasks) return 0;
-    
+
     const totalTasks = currentPlan.tasks.length;
     const completedTasks = Object.values(timeTracking.taskTimers).filter(timer => timer.completed).length;
-    
+
     return totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
 }
 
 function getOverallTimeStats() {
     if (!currentPlan) return null;
-    
+
     const totalEstimatedHours = currentPlan.tasks.reduce((sum, task) => sum + task.estimated_hours, 0);
     const totalActualHours = Object.values(timeTracking.actualTimes).reduce((sum, time) => sum + time.actual, 0);
-    
+
     return {
         totalEstimated: totalEstimatedHours,
         totalActual: totalActualHours,
@@ -141,6 +144,27 @@ function getOverallTimeStats() {
         progress: getProjectProgress()
     };
 }
+
+// Tab Switching Logic
+document.addEventListener('DOMContentLoaded', () => {
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabId = btn.getAttribute('data-tab');
+
+            // Update buttons
+            tabBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            // Update content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            const activeTab = document.getElementById(`${tabId}-tab`);
+            if (activeTab) activeTab.classList.add('active');
+        });
+    });
+});
 
 // Safe DOM query helper
 function safeQuery(selector) {
@@ -263,7 +287,7 @@ function initGamification() {
 
                 if (levelDisplay) levelDisplay.textContent = 'LVL ' + level;
                 if (progressBar) progressBar.style.width = progress + '%';
-                
+
                 // Update Level in DB if changed (optional, but good for persistence)
                 database.ref('users/' + user.uid + '/profile/level').set(level);
             });
@@ -280,13 +304,133 @@ function initCyberMode() {
 
 
 
+// --- LOCAL STORAGE API LOGIC ---
+async function listProjectsLocal() {
+    try {
+        const response = await fetch('/api/list_projects');
+        const data = await response.json();
+        const select = document.getElementById('project-select');
+        if (select && data.projects) {
+            // Keep first option
+            const firstOption = select.options[0];
+            select.innerHTML = '';
+            select.appendChild(firstOption);
+
+            data.projects.forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('Failed to list projects:', error);
+    }
+}
+
+document.getElementById('project-select')?.addEventListener('change', async (e) => {
+    const projectName = e.target.value;
+    if (projectName) {
+        loadProjectLocal(projectName);
+    }
+});
+
+async function loadProjectLocal(name) {
+    try {
+        showToast(`Loading ${name}...`, 'info');
+        const response = await fetch(`/api/load_project/${name}`);
+        const data = await response.json();
+
+        if (data.error) throw new Error(data.error);
+
+        currentPlan = data;
+        currentProjectName = name;
+
+        // Populate inputs
+        if (document.getElementById('goal')) document.getElementById('goal').value = data.goal || '';
+        if (document.getElementById('start-date')) document.getElementById('start-date').value = data.start_date || '';
+        if (document.getElementById('deadline')) document.getElementById('deadline').value = data.deadline || '';
+        if (document.getElementById('hours-per-week')) document.getElementById('hours-per-week').value = data.hours_per_week || 20;
+
+        renderPlan(data);
+        document.getElementById('results-section').style.display = 'block';
+        scrollToSection('results-section');
+        showToast('Project Loaded', 'success');
+    } catch (error) {
+        showToast('Load failed: ' + error.message, 'error');
+    }
+}
+
+document.getElementById('save-project')?.addEventListener('click', async () => {
+    if (!currentPlan) {
+        showToast('No plan to save!', 'warning');
+        return;
+    }
+
+    let name = currentProjectName || prompt('Enter project name:');
+    if (!name) return;
+
+    try {
+        showToast('Saving...', 'info');
+        const response = await fetch('/api/save_project', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                project_name: name,
+                project_data: currentPlan
+            })
+        });
+
+        const data = await response.json();
+        if (data.error) throw new Error(data.error);
+
+        currentProjectName = name;
+        showToast('Project Saved Locally', 'success');
+        listProjectsLocal();
+    } catch (error) {
+        showToast('Save failed: ' + error.message, 'error');
+    }
+});
+
+document.getElementById('delete-project')?.addEventListener('click', async () => {
+    const select = document.getElementById('project-select');
+    const name = select.value;
+
+    if (!name) {
+        showToast('Please select a project to delete', 'warning');
+        return;
+    }
+
+    if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+
+    try {
+        showToast('Deleting...', 'info');
+        const response = await fetch(`/api/delete_project/${name}`, {
+            method: 'DELETE'
+        });
+
+        const data = await response.json();
+        if (data.error) throw new Error(data.error);
+
+        showToast('Project Deleted', 'success');
+        if (currentProjectName === name) {
+            currentPlan = null;
+            currentProjectName = '';
+            document.getElementById('results-section').style.display = 'none';
+        }
+        listProjectsLocal();
+    } catch (error) {
+        showToast('Delete failed: ' + error.message, 'error');
+    }
+});
+
 // --- EXPORT LOGIC ---
 document.getElementById('export-ics')?.addEventListener('click', async () => {
     if (!currentPlan) {
         showToast('No plan to export!', 'warning');
         return;
     }
-    
+
     try {
         showToast('Generating ICS...', 'info');
         const response = await fetch('/api/export_ics', {
@@ -294,10 +438,10 @@ document.getElementById('export-ics')?.addEventListener('click', async () => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ project_data: currentPlan })
         });
-        
+
         const data = await response.json();
         if (data.error) throw new Error(data.error);
-        
+
         // Download file
         const blob = new Blob([data.ics_content], { type: 'text/calendar' });
         const url = window.URL.createObjectURL(blob);
@@ -308,7 +452,7 @@ document.getElementById('export-ics')?.addEventListener('click', async () => {
         a.click();
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
-        
+
         showToast('ICS Export Successful!', 'success');
     } catch (error) {
         console.error('Export failed:', error);
@@ -322,12 +466,12 @@ document.getElementById('generate-plan')?.addEventListener('click', async () => 
     const startDate = document.getElementById('start-date').value;
     const deadline = document.getElementById('deadline').value;
     const hoursPerWeek = document.getElementById('hours-per-week').value;
-    
+
     if (!goal || !startDate || !deadline) {
         showToast('Please fill in all fields', 'warning');
         return;
     }
-    
+
     // Start Cinematic Sequence
     const animationPromise = Features.startAgentSequence();
 
@@ -344,24 +488,33 @@ document.getElementById('generate-plan')?.addEventListener('click', async () => 
     }).then(response => response.json());
 
     try {
-        // Wait for both Animation and API
-        const [_, data] = await Promise.all([animationPromise, apiPromise]);
-        
+        // Wait for API (Animation now resolves immediately to initialize overlay)
+        await animationPromise;
+        const data = await apiPromise;
+
         if (data.error) throw new Error(data.error);
-        
+
+        // Success transition: Reveal actual times
+        if (data.model_used) {
+            Features.addTerminalLog(`> [SYSTEM] PROTOCOL COMMITTED VIA ${data.model_used.toUpperCase()}`);
+        }
+
+        if (data.performance_metrics) {
+            await Features.revealAgentResults(data.performance_metrics);
+        }
+
         currentPlan = data;
         renderPlan(data);
-        
-        // Success Transition
+
         Features.finishAgentSequence(true);
-        
+
         setTimeout(() => {
             Features.closeAgentOverlay();
             document.getElementById('results-section').style.display = 'block';
             scrollToSection('results-section');
             showToast('Plan Generated Successfully!', 'success');
         }, 1500);
-        
+
     } catch (error) {
         console.error('Planning failed:', error);
         Features.finishAgentSequence(false, error.message);
@@ -392,39 +545,93 @@ function renderPlan(plan) {
             </div>
         `).join('');
     }
-    
+
+    // Render Schedule
+    const scheduleContainer = document.getElementById('schedule-container');
+    if (scheduleContainer && plan.schedule) {
+        scheduleContainer.innerHTML = plan.schedule.map(week => `
+            <div class="week-card glass-card" style="margin-bottom: 20px; padding: 15px; border-left: 4px solid #00f;">
+                <div style="display:flex; justify-content:space-between; margin-bottom: 10px;">
+                    <h4 style="margin:0;">WEEK ${week.week_number} <span style="font-size: 0.8rem; color: #888;">(${week.week_start})</span></h4>
+                    <span class="badge" style="background: rgba(0,0,255,0.2); color: #00f;">${week.hours_planned}h PLANNED</span>
+                </div>
+                <div class="week-tasks">
+                    ${week.tasks.map(t => `
+                        <div style="padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between;">
+                            <span>${t.task_title}</span>
+                            <span style="color: #666;">${t.hours_assigned}h</span>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Render Risks
+    const risksContainer = document.getElementById('risks-container');
+    if (risksContainer && plan.risks) {
+        risksContainer.innerHTML = plan.risks.map(risk => `
+            <div class="risk-card glass-card" style="margin-bottom: 15px; padding: 15px; border-left: 4px solid ${risk.severity === 'High' ? '#f00' : risk.severity === 'Medium' ? '#ff0' : '#0f0'};">
+                <div style="display:flex; justify-content:space-between; align-items: center;">
+                    <h4 style="margin: 0;">${risk.description}</h4>
+                    <span class="badge" style="background: ${risk.severity === 'High' ? 'rgba(255,0,0,0.1)' : 'rgba(255,255,0,0.1)'}; color: ${risk.severity === 'High' ? '#f00' : '#ff0'};">${risk.severity} SEVERITY</span>
+                </div>
+                <p style="margin: 10px 0; font-size: 0.9rem; color: #aaa;"><strong>Mitigation:</strong> ${risk.mitigation}</p>
+                <div style="font-size: 0.7rem; color: #666;">PROBABILITY: ${risk.probability} | IMPACT: ${risk.impact}</div>
+            </div>
+        `).join('');
+    }
+
+    // Render Optimizer
+    const optimizerContainer = document.getElementById('optimizer-container');
+    if (optimizerContainer && plan.optimizations) {
+        optimizerContainer.innerHTML = plan.optimizations.map(opt => `
+            <div class="opt-card glass-card" style="margin-bottom: 15px; padding: 15px; border-left: 4px solid #0ff;">
+                <div style="display:flex; justify-content:space-between; align-items: center;">
+                    <h4 style="margin: 0;">${opt.title}</h4>
+                    <span class="badge" style="border: 1px solid #0ff; color: #0ff;">${opt.category}</span>
+                </div>
+                <p style="margin: 10px 0; font-size: 0.9rem; color: #aaa;">${opt.description}</p>
+                <div style="font-size: 0.8rem; color: #0ff;">EXPECTED IMPACT: ${opt.impact}</div>
+            </div>
+        `).join('');
+    }
+
     // Update progress
     updateProgressUI();
-    
+
     // Render Analytics
     renderProjectAnalytics();
 }
 
 function toggleTaskCompletion(index, isCompleted) {
     if (!currentPlan || !currentPlan.tasks[index]) return;
-    
+
     currentPlan.tasks[index].completed = isCompleted;
-    
+
     // Update UI immediately
     renderPlan(currentPlan);
-    
+
     if (isCompleted) {
-        showToast('+XP TASK COMPLETED', 'success');
-        // Trigger gamification update if available
-        if (typeof updateXP === 'function') updateXP(50); 
+        const task = currentPlan.tasks[index];
+        if (typeof Gamification !== 'undefined') {
+            Gamification.awardTaskEXP(task.task_type || 'Standard', task.title);
+        } else {
+            showToast('Congratulations! You did it!', 'success');
+        }
     }
 
     // Update Firebase
     if (currentProjectId && auth.currentUser) {
         const updates = {};
         updates[`users/${auth.currentUser.uid}/projects/${currentProjectId}/tasks/${index}/completed`] = isCompleted;
-        
+
         // Recalculate progress
         const total = currentPlan.tasks.length;
         const completed = currentPlan.tasks.filter(t => t.completed).length;
         const progress = Math.round((completed / total) * 100);
         updates[`users/${auth.currentUser.uid}/projects/${currentProjectId}/progress`] = progress;
-        
+
         database.ref().update(updates);
     }
 }
@@ -434,11 +641,11 @@ function updateProgressUI() {
     const total = currentPlan.tasks.length;
     const completed = currentPlan.tasks.filter(t => t.completed).length;
     const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
-    
+
     const text = document.getElementById('progress-text');
     // Try to find the progress bar in the results section
     const resultBar = document.querySelector('#tasks-tab .progress-bar > div') || document.getElementById('overall-progress');
-    
+
     if (text) text.textContent = progress + '%';
     if (resultBar) resultBar.style.width = progress + '%';
 }
@@ -447,7 +654,7 @@ function renderProjectAnalytics() {
     // Find container (Visuals tab)
     const container = document.getElementById('visuals-tab');
     if (!container) return;
-    
+
     // Check if analytics section exists
     let analyticsSection = document.getElementById('project-analytics-section');
     if (!analyticsSection) {
@@ -459,20 +666,20 @@ function renderProjectAnalytics() {
         // Insert at the top of visuals tab
         container.insertBefore(analyticsSection, container.firstChild);
     }
-    
+
     const grid = analyticsSection.querySelector('.analytics-grid');
-    
+
     // Calculate Metrics
     const totalTasks = currentPlan.tasks.length;
     const completedTasks = currentPlan.tasks.filter(t => t.completed).length;
-    
+
     const totalHours = currentPlan.tasks.reduce((sum, t) => sum + (parseInt(t.estimated_hours) || 0), 0);
     const completedHours = currentPlan.tasks.filter(t => t.completed).reduce((sum, t) => sum + (parseInt(t.estimated_hours) || 0), 0);
-    
+
     const risks = currentPlan.risks || [];
     const highRisks = risks.filter(r => (r.severity || '').toLowerCase() === 'high').length;
     const riskScore = Math.max(0, 100 - (highRisks * 10)); // Simple score
-    
+
     grid.innerHTML = `
         <div class="stat-card" style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; text-align: center;">
             <div style="font-size: 0.8rem; color: #888;">COMPLETION VELOCITY</div>
@@ -492,19 +699,3 @@ function renderProjectAnalytics() {
     `;
 }
 
-// --- CURSOR LOGIC FOR MODALS ---
-document.addEventListener('mouseover', (e) => {
-    const target = e.target;
-    const isModal = target.closest('.modal-content') || target.closest('.auth-container') || target.closest('.login-container');
-    
-    const dot = document.querySelector('.cursor-dot');
-    const outline = document.querySelector('.cursor-outline');
-    
-    if (isModal) {
-        if (dot) dot.style.opacity = '0';
-        if (outline) outline.style.opacity = '0';
-    } else {
-        if (dot) dot.style.opacity = '1';
-        if (outline) outline.style.opacity = '1';
-    }
-});
