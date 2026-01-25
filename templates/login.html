@@ -69,6 +69,11 @@
             cursor: pointer;
             color: #666;
             transition: all 0.3s;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            font-family: inherit;
+            font-size: inherit;
         }
 
         .tab.active {
@@ -163,18 +168,18 @@
             <div class="login-subtitle">ACCESS RESTRICTED // AUTHORIZED PERSONNEL ONLY</div>
         </div>
 
-        <div class="tabs">
-            <div class="tab active" onclick="switchTab('login')">LOGIN</div>
-            <div class="tab" onclick="switchTab('signup')">SIGNUP</div>
+        <div class="tabs" role="tablist">
+            <button type="button" class="tab active" role="tab" aria-selected="true" onclick="switchTab('login')" id="tab-login">LOGIN</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" onclick="switchTab('signup')" id="tab-signup">SIGNUP</button>
         </div>
 
         <form id="auth-form">
             <div class="form-group">
-                <label class="form-label">EMAIL_ADDRESS</label>
+                <label for="email" class="form-label">EMAIL_ADDRESS</label>
                 <input type="email" id="email" class="form-input" required>
             </div>
             <div class="form-group">
-                <label class="form-label">ACCESS_CODE (PASSWORD)</label>
+                <label for="password" class="form-label">ACCESS_CODE (PASSWORD)</label>
                 <input type="password" id="password" class="form-input" required>
             </div>
             <button type="submit" class="btn" id="submit-btn">AUTHENTICATE</button>
@@ -221,11 +226,14 @@
 
         function switchTab(mode) {
             isLogin = mode === 'login';
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active');
+                t.setAttribute('aria-selected', 'false');
+            });
             // Find the clicked tab
-            const tabs = document.querySelectorAll('.tab');
-            if (mode === 'login') tabs[0].classList.add('active');
-            else tabs[1].classList.add('active');
+            const activeTab = document.getElementById(mode === 'login' ? 'tab-login' : 'tab-signup');
+            activeTab.classList.add('active');
+            activeTab.setAttribute('aria-selected', 'true');
 
             document.getElementById('submit-btn').textContent = isLogin ? 'AUTHENTICATE' : 'INITIALIZE PROTOCOL';
             document.getElementById('error-message').style.display = 'none';
@@ -236,6 +244,13 @@
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
             const errorEl = document.getElementById('error-message');
+            const submitBtn = document.getElementById('submit-btn');
+            const originalText = submitBtn.textContent;
+
+            // Loading State
+            submitBtn.disabled = true;
+            submitBtn.textContent = isLogin ? 'AUTHENTICATING...' : 'INITIALIZING...';
+            errorEl.style.display = 'none';
 
             try {
                 if (isLogin) {
@@ -253,6 +268,8 @@
             } catch (error) {
                 errorEl.textContent = 'ERROR: ' + error.message.toUpperCase();
                 errorEl.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
             }
         });
 
