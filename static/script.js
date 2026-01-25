@@ -523,6 +523,22 @@ document.getElementById('generate-plan')?.addEventListener('click', async () => 
 });
 
 function renderPlan(plan) {
+    // Render Summary
+    const summaryContainer = document.getElementById('summary-container');
+    if (summaryContainer) {
+        if (plan.summary) {
+            // Format paragraphs
+            const formattedSummary = plan.summary
+                .split('\n')
+                .filter(line => line.trim() !== '')
+                .map(line => `<p style="margin-bottom: 15px;">${line}</p>`)
+                .join('');
+            summaryContainer.innerHTML = formattedSummary;
+        } else {
+            summaryContainer.innerHTML = '<p style="color: #888; font-style: italic;">No executive summary generated.</p>';
+        }
+    }
+
     const tasksContainer = document.getElementById('tasks-container');
     if (tasksContainer) {
         tasksContainer.innerHTML = plan.tasks.map((t, index) => `

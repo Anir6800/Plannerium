@@ -160,7 +160,10 @@
                 <!-- Tabs -->
                 <div class="tabs-container glass-card">
                     <div class="tabs-header">
-                        <button class="tab-btn glass-button secondary active" data-tab="tasks">
+                        <button class="tab-btn glass-button secondary active" data-tab="summary">
+                            <i class="fas fa-file-alt"></i> Summary
+                        </button>
+                        <button class="tab-btn glass-button secondary" data-tab="tasks">
                             <i class="fas fa-tasks"></i> Tasks
                         </button>
                         <button class="tab-btn glass-button secondary" data-tab="schedule">
@@ -178,8 +181,22 @@
                     </div>
 
                     <div class="tabs-content">
+                        <!-- Summary Tab -->
+                        <div id="summary-tab" class="tab-content active">
+                            <div class="tab-header">
+                                <div class="tab-icon">
+                                    <i class="fas fa-file-invoice"></i>
+                                </div>
+                                <div class="tab-info">
+                                    <h3>Executive Summary</h3>
+                                    <p>High-level overview of the project plan</p>
+                                </div>
+                            </div>
+                            <div id="summary-container" class="glass-card" style="padding: 20px; line-height: 1.6; font-size: 1.1em;"></div>
+                        </div>
+
                         <!-- Tasks Tab -->
-                        <div id="tasks-tab" class="tab-content active">
+                        <div id="tasks-tab" class="tab-content">
                             <div class="tab-header">
                                 <div class="tab-icon">
                                     <i class="fas fa-list-check"></i>
@@ -350,6 +367,8 @@
         </div>
     </div>
 
+    <script src="{{ url_for('static', filename='features.js') }}"></script>
+    <script src="{{ url_for('static', filename='gamification.js') }}"></script>
     <script src="{{ url_for('static', filename='script.js') }}"></script>
     <script>
         // Smooth scroll functionality

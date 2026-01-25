@@ -297,6 +297,41 @@ IMPORTANT: DO NOT include any comments, trailing commas, or markdown outside the
     result = validate_json_response(response.text)
     return result.get('optimizations', [])
 
+def summary_agent(goal: str, tasks: List[Dict[str, Any]], risks: List[Dict[str, Any]], model: str, client) -> str:
+    """
+    Agent 6: Generate an executive summary of the project plan.
+    """
+    tasks_json = json.dumps(tasks, indent=2)
+    risks_json = json.dumps(risks, indent=2)
+
+    prompt = f"""You are a project executive summarizer. Create a concise executive summary for this project.
+
+Goal: {goal}
+
+Tasks:
+{tasks_json}
+
+Risks:
+{risks_json}
+
+Write a 2-3 paragraph executive summary that covers:
+1. The project's main objective and scope
+2. Key milestones and deliverables
+3. Critical risks and mitigation strategies
+4. Expected outcome
+
+Return a JSON object:
+{{
+  "summary": "The project aims to..."
+}}
+
+IMPORTANT: DO NOT include any comments, trailing commas, or markdown outside the code block. Return ONLY valid JSON.
+"""
+
+    response = generate_with_retry(client, model, prompt)
+    result = validate_json_response(response.text)
+    return result.get('summary', '')
+
 def run_planning_pipeline(goal: str, start_date: str, deadline: str, hours_per_week: int, model: str, client, progress_callback=None) -> Dict[str, Any]:
     """
     Run the complete 5-agent planning pipeline with timing and progress tracking.
@@ -336,11 +371,18 @@ def run_planning_pipeline(goal: str, start_date: str, deadline: str, hours_per_w
         
         # Agent 5: Optimization
         if progress_callback:
-            progress_callback("🔧 Optimization Agent: Finding improvements...", 90)
+            progress_callback("🔧 Optimization Agent: Finding improvements...", 85)
         start_time = time.time()
         optimizations = optimization_agent(prioritized_tasks, schedule, risks, model, client)
         agent_times['optimization'] = time.time() - start_time
         
+        # Agent 6: Summary
+        if progress_callback:
+            progress_callback("📝 Summary Agent: Generating executive summary...", 95)
+        start_time = time.time()
+        summary = summary_agent(goal, prioritized_tasks, risks, model, client)
+        agent_times['summary'] = time.time() - start_time
+
         total_time = time.time() - total_start_time
         
         # Compile final result
@@ -353,6 +395,7 @@ def run_planning_pipeline(goal: str, start_date: str, deadline: str, hours_per_w
             'schedule': schedule,
             'risks': risks,
             'optimizations': optimizations,
+            'summary': summary,
             'generated_at': datetime.now().isoformat(),
             'performance_metrics': {
                 'total_time': round(total_time, 2),

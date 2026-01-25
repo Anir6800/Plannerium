@@ -220,7 +220,20 @@ def create_pdf_html(project_data: Dict[str, Any]) -> str:
     schedule = project_data.get('schedule', [])
     risks = project_data.get('risks', [])
     optimizations = project_data.get('optimizations', [])
+    summary = project_data.get('summary', '')
     
+    # Generate summary section
+    summary_section = ""
+    if summary:
+        summary_section = f"""
+        <div class="section">
+            <h2>Executive Summary</h2>
+            <div style="font-size: 14px; line-height: 1.6;">
+                {summary.replace(chr(10), '<br>')}
+            </div>
+        </div>
+        """
+
     # Generate task table
     task_rows = ""
     for task in tasks:
@@ -368,6 +381,8 @@ def create_pdf_html(project_data: Dict[str, Any]) -> str:
             <p><strong>Generated:</strong> {datetime.now().strftime('%Y-%m-%d %H:%M')}</p>
         </div>
         
+        {summary_section}
+
         <div class="section">
             <h2>Tasks & Milestones</h2>
             <table>
@@ -448,11 +463,24 @@ def create_comprehensive_pdf_html(project_data: Dict[str, Any]) -> str:
     schedule = project_data.get('schedule', [])
     risks = project_data.get('risks', [])
     optimizations = project_data.get('optimizations', [])
+    summary = project_data.get('summary', '')
     time_tracking = project_data.get('time_tracking', {})
     performance_metrics = project_data.get('performance_metrics', {})
     
     # Calculate time statistics
     time_stats = calculate_time_statistics(project_data)
+
+    # Generate summary section
+    summary_section = ""
+    if summary:
+        summary_section = f"""
+        <div class="section">
+            <h2>Executive Summary</h2>
+            <div style="font-size: 14px; line-height: 1.6;">
+                {summary.replace(chr(10), '<br>')}
+            </div>
+        </div>
+        """
     
     # Generate comprehensive task table
     task_rows = ""
@@ -790,6 +818,8 @@ def create_comprehensive_pdf_html(project_data: Dict[str, Any]) -> str:
             <p><strong>Hours per Week:</strong> {hours_per_week}</p>
             <p><strong>Generated:</strong> {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</p>
         </div>
+
+        {summary_section}
         
         {time_tracking_summary}
         

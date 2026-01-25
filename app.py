@@ -20,10 +20,7 @@ CORS(app)
 
 # Configure Gemini API with Key Rotation
 GEMINI_KEYS = [
-    os.getenv('GEMINI_API_KEY'), # Key 1 (from .env)
-    "AIzaSyBt9GW0kJtvt_Wy5gk4tNxUmzHgb_THHig",
-    "AIzaSyCUKzG-RzqTyUVg1vxhXSK3Z6JBHw5RhBo",
-    "AIzaSyC8Y9tS7MyTqLtkdlQqC1QA4GmZObvHvWQ"
+    os.getenv('GEMINI_API_KEY') # Key 1 (from .env)
 ]
 # Filter out None values
 GEMINI_KEYS = [k for k in GEMINI_KEYS if k]
@@ -210,6 +207,7 @@ def generate_plan():
                 'optimizations': [
                     {'category': 'Scope Reduction', 'title': 'Demo: Use library', 'description': 'Use existing libraries to save time', 'impact': 'Saves time', 'priority': 'Medium'}
                 ],
+                'summary': f"This is a demo executive summary for the project '{data.get('goal', 'Project')}'. In offline mode, this placeholder text demonstrates where the AI-generated executive summary would appear. It typically covers project objectives, key milestones, critical risks, and expected outcomes.",
                 'generated_at': datetime.now().isoformat(),
                 'performance_metrics': {
                     'total_time': 0.0,
