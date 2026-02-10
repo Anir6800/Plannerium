@@ -81,6 +81,12 @@
         align-items: center;
     }
 
+    .header-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
     .tasks-list {
         flex: 1;
         overflow-y: auto;
@@ -122,6 +128,236 @@
         padding: 2px 6px;
     }
 
+    /* Edit Mode Styles */
+    .task-entry.editing {
+        border-color: var(--cyan);
+        box-shadow: 0 0 15px rgba(0, 255, 255, 0.15), inset 0 0 30px rgba(0, 255, 255, 0.03);
+        background: rgba(0, 255, 255, 0.03);
+    }
+
+    .task-entry.editing::after {
+        content: 'EDITING';
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        color: var(--cyan);
+        font-size: 0.6rem;
+        font-family: 'Fira Code';
+        border: 1px solid var(--cyan);
+        padding: 2px 6px;
+        animation: pulse-badge 2s infinite;
+    }
+
+    @keyframes pulse-badge {
+
+        0%,
+        100% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.5;
+        }
+    }
+
+    .task-edit-input,
+    .task-edit-textarea,
+    .task-edit-select {
+        width: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px solid #444;
+        color: #fff;
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.85rem;
+        outline: none;
+        transition: border-color 0.3s;
+    }
+
+    .task-edit-input:focus,
+    .task-edit-textarea:focus,
+    .task-edit-select:focus {
+        border-color: var(--cyan);
+        box-shadow: 0 0 8px rgba(0, 255, 255, 0.2);
+    }
+
+    .task-edit-textarea {
+        resize: vertical;
+        min-height: 60px;
+    }
+
+    .edit-field-group {
+        margin-bottom: 10px;
+    }
+
+    .edit-field-label {
+        font-size: 0.65rem;
+        color: var(--cyan);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+        font-family: 'Fira Code', monospace;
+    }
+
+    .edit-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .btn-save-task {
+        background: rgba(0, 255, 0, 0.15);
+        border: 1px solid var(--green);
+        color: var(--green);
+        padding: 6px 16px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.75rem;
+        letter-spacing: 1px;
+        transition: all 0.3s;
+    }
+
+    .btn-save-task:hover {
+        background: rgba(0, 255, 0, 0.25);
+        box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+    }
+
+    .btn-cancel-task {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid #555;
+        color: #888;
+        padding: 6px 16px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.75rem;
+        letter-spacing: 1px;
+        transition: all 0.3s;
+    }
+
+    .btn-cancel-task:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ccc;
+    }
+
+    .btn-delete-task {
+        background: rgba(255, 0, 0, 0.1);
+        border: 1px solid rgba(255, 0, 0, 0.4);
+        color: var(--red);
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.75rem;
+        margin-left: auto;
+        transition: all 0.3s;
+    }
+
+    .btn-delete-task:hover {
+        background: rgba(255, 0, 0, 0.25);
+        box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+    }
+
+    .btn-add-task {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 15px;
+        background: rgba(0, 255, 255, 0.05);
+        border: 2px dashed rgba(0, 255, 255, 0.2);
+        border-radius: 4px;
+        color: var(--cyan);
+        cursor: pointer;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.85rem;
+        letter-spacing: 1px;
+        transition: all 0.3s;
+        margin-top: 10px;
+    }
+
+    .btn-add-task:hover {
+        background: rgba(0, 255, 255, 0.1);
+        border-color: var(--cyan);
+        box-shadow: 0 0 15px rgba(0, 255, 255, 0.15);
+    }
+
+    /* Export Dropdown */
+    .export-wrapper {
+        position: relative;
+    }
+
+    .export-dropdown {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        margin-top: 8px;
+        background: rgba(10, 10, 15, 0.95);
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 8px;
+        z-index: 1000;
+        min-width: 200px;
+        backdrop-filter: blur(20px);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        display: none;
+    }
+
+    .export-dropdown.show {
+        display: block;
+        animation: dropIn 0.2s ease-out;
+    }
+
+    @keyframes dropIn {
+        from {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .export-dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 14px;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        color: #ccc;
+        cursor: pointer;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        transition: all 0.2s;
+    }
+
+    .export-dropdown-item:hover {
+        background: rgba(0, 255, 255, 0.08);
+        border-color: rgba(0, 255, 255, 0.2);
+        color: var(--cyan);
+    }
+
+    .export-dropdown-item i {
+        width: 18px;
+        text-align: center;
+    }
+
+    .export-dropdown-item .ext {
+        margin-left: auto;
+        font-size: 0.65rem;
+        color: #555;
+        text-transform: uppercase;
+    }
+
     .task-checkbox {
         width: 24px;
         height: 24px;
@@ -133,6 +369,7 @@
         cursor: pointer;
         position: relative;
         transition: 0.3s;
+        flex-shrink: 0;
     }
 
     .task-checkbox:checked {
@@ -238,6 +475,54 @@
         animation: pulse-cyan 2s infinite;
     }
 
+    /* Notification toast */
+    .dash-toast {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background: rgba(10, 10, 15, 0.95);
+        border: 1px solid var(--cyan);
+        border-radius: 8px;
+        padding: 14px 24px;
+        color: var(--cyan);
+        font-family: 'Fira Code', monospace;
+        font-size: 0.8rem;
+        z-index: 99999;
+        box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
+        animation: toastIn 0.3s ease-out;
+    }
+
+    .dash-toast.error {
+        border-color: var(--red);
+        color: var(--red);
+        box-shadow: 0 0 20px rgba(255, 0, 0, 0.2);
+    }
+
+    .dash-toast.success {
+        border-color: var(--green);
+        color: var(--green);
+        box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+    }
+
+    @keyframes toastIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Edit mode inline row for hours + type */
+    .edit-inline-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+    }
+
     /* Scrollbar */
     ::-webkit-scrollbar {
         width: 6px;
@@ -309,7 +594,33 @@
                 <p id="project-sub" style="font-size: 0.8rem; color: #666; margin: 5px 0 0;">SYSTEM ACTIVE // SECTOR-01
                 </p>
             </div>
-            <div style="display: flex; gap: 10px;">
+            <div class="header-actions">
+                <button id="btn-edit-plan" class="glass-button secondary small" onclick="toggleEditMode()">
+                    <i class="fas fa-pen"></i> EDIT PLAN
+                </button>
+                <div class="export-wrapper">
+                    <button class="glass-button secondary small" onclick="toggleExportDropdown(event)">
+                        <i class="fas fa-download"></i> EXPORT
+                    </button>
+                    <div id="export-dropdown" class="export-dropdown">
+                        <button class="export-dropdown-item" disabled style="opacity:0.4; cursor:not-allowed;">
+                            <i class="fas fa-file-pdf" style="color: #e74c3c;"></i> PDF Document
+                            <span class="ext" style="color:#e74c3c;">SOON</span>
+                        </button>
+                        <button class="export-dropdown-item" onclick="exportAs('docx')">
+                            <i class="fas fa-file-word" style="color: #2980b9;"></i> Word Document
+                            <span class="ext">.docx</span>
+                        </button>
+                        <button class="export-dropdown-item" onclick="exportAs('xlsx')">
+                            <i class="fas fa-file-excel" style="color: #27ae60;"></i> Excel Spreadsheet
+                            <span class="ext">.xlsx</span>
+                        </button>
+                        <button class="export-dropdown-item" disabled style="opacity:0.4; cursor:not-allowed;">
+                            <i class="fas fa-calendar-alt" style="color: #8e44ad;"></i> Calendar File
+                            <span class="ext" style="color:#8e44ad;">SOON</span>
+                        </button>
+                    </div>
+                </div>
                 <button class="glass-button secondary small" onclick="window.location.href='/dashboard'">EXIT</button>
             </div>
         </div>
@@ -341,6 +652,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     const projectId = urlParams.get('projectId');
     let currentProject = null;
+    let editModeActive = false;
 
     document.addEventListener('DOMContentLoaded', () => {
         auth.onAuthStateChanged(user => {
@@ -348,6 +660,15 @@
                 loadProjectData(user.uid, projectId);
             } else if (!user) {
                 window.location.href = '/login';
+            }
+        });
+
+        // Close export dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('export-dropdown');
+            const wrapper = e.target.closest('.export-wrapper');
+            if (!wrapper && dropdown.classList.contains('show')) {
+                dropdown.classList.remove('show');
             }
         });
     });
@@ -358,7 +679,9 @@
             const data = snapshot.val();
             if (data) {
                 currentProject = data;
-                renderDashboard(data);
+                if (!editModeActive) {
+                    renderDashboard(data);
+                }
                 updateProgress(data);
             }
         });
@@ -367,31 +690,32 @@
         Gamification.init(uid);
     }
 
+    // ========== VIEW MODE RENDERING ==========
     function renderDashboard(data) {
         document.getElementById('project-title').textContent = (data.project_name || 'MISSION').toUpperCase();
         document.getElementById('project-sub').textContent = `ACTIVE MISSION // GOAL: ${data.goal.substring(0, 100)}${data.goal.length > 100 ? '...' : ''}`;
 
         const feed = document.getElementById('tasks-feed');
-        if (!data.tasks) {
+        if (!data.tasks || data.tasks.length === 0) {
             feed.innerHTML = '<p style="color: #666; text-align: center;">No tasks found.</p>';
             return;
         }
 
         feed.innerHTML = data.tasks.map((task, index) => {
             const completed = task.completed || false;
-            const typeClass = `type-${task.task_type?.toLowerCase() || 'standard'}`;
+            const typeClass = `type-${(task.task_type || 'standard').toLowerCase()}`;
             return `
                 <div class="task-entry ${completed ? 'completed' : ''}">
                     <input type="checkbox" class="task-checkbox" ${completed ? 'checked' : ''} onchange="handleTaskToggle(${index}, this.checked)">
                     <div class="task-info">
                         <div style="display:flex; justify-content:space-between; align-items: baseline;">
-                            <h4 class="task-title">${task.title}</h4>
+                            <h4 class="task-title">${task.title || ''}</h4>
                             <span class="tag-badge ${typeClass}">${task.task_type || 'Standard'}</span>
                         </div>
-                        <p class="task-desc">${task.description}</p>
+                        <p class="task-desc">${task.description || ''}</p>
                         <div style="display:flex; gap: 15px; font-size: 0.7rem; color: #555; font-family: 'Fira Code';">
-                            <span><i class="fas fa-clock"></i> ${task.estimated_hours}H EST</span>
-                            <span><i class="fas fa-tag"></i> ${task.milestone}</span>
+                            <span><i class="fas fa-clock"></i> ${task.estimated_hours || 0}H EST</span>
+                            <span><i class="fas fa-tag"></i> ${task.milestone || ''}</span>
                         </div>
                     </div>
                 </div>
@@ -399,6 +723,258 @@
         }).join('');
     }
 
+    // ========== EDIT MODE ==========
+    function toggleEditMode() {
+        editModeActive = !editModeActive;
+        const btn = document.getElementById('btn-edit-plan');
+
+        if (editModeActive) {
+            btn.innerHTML = '<i class="fas fa-eye"></i> VIEW MODE';
+            btn.style.borderColor = 'var(--cyan)';
+            btn.style.color = 'var(--cyan)';
+            renderEditMode();
+        } else {
+            btn.innerHTML = '<i class="fas fa-pen"></i> EDIT PLAN';
+            btn.style.borderColor = '';
+            btn.style.color = '';
+            renderDashboard(currentProject);
+        }
+    }
+
+    function renderEditMode() {
+        if (!currentProject) return;
+        const feed = document.getElementById('tasks-feed');
+        const tasks = currentProject.tasks || [];
+
+        let html = tasks.map((task, index) => {
+            return `
+                <div class="task-entry editing" id="edit-task-${index}">
+                    <div class="task-info">
+                        <div class="edit-field-group">
+                            <div class="edit-field-label">TASK_TITLE</div>
+                            <input type="text" class="task-edit-input" id="edit-title-${index}" value="${escapeHtml(task.title || '')}">
+                        </div>
+                        <div class="edit-field-group">
+                            <div class="edit-field-label">DESCRIPTION</div>
+                            <textarea class="task-edit-textarea" id="edit-desc-${index}">${escapeHtml(task.description || '')}</textarea>
+                        </div>
+                        <div class="edit-inline-row">
+                            <div class="edit-field-group">
+                                <div class="edit-field-label">EST_HOURS</div>
+                                <input type="number" class="task-edit-input" id="edit-hours-${index}" value="${task.estimated_hours || 0}" min="0">
+                            </div>
+                            <div class="edit-field-group">
+                                <div class="edit-field-label">MILESTONE</div>
+                                <input type="text" class="task-edit-input" id="edit-milestone-${index}" value="${escapeHtml(task.milestone || '')}">
+                            </div>
+                            <div class="edit-field-group">
+                                <div class="edit-field-label">TASK_TYPE</div>
+                                <select class="task-edit-select" id="edit-type-${index}">
+                                    ${['Micro', 'Minor', 'Standard', 'Major', 'Epic'].map(t =>
+                `<option value="${t}" ${(task.task_type || 'Standard') === t ? 'selected' : ''}>${t}</option>`
+            ).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="edit-actions">
+                            <button class="btn-save-task" onclick="saveTaskEdit(${index})"><i class="fas fa-check"></i> SAVE</button>
+                            <button class="btn-cancel-task" onclick="cancelTaskEdit(${index})"><i class="fas fa-times"></i> CANCEL</button>
+                            <button class="btn-delete-task" onclick="deleteTask(${index})"><i class="fas fa-trash"></i> DELETE</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        html += `
+            <button class="btn-add-task" onclick="addNewTask()">
+                <i class="fas fa-plus"></i> ADD NEW TASK
+            </button>
+        `;
+
+        feed.innerHTML = html;
+    }
+
+    function saveTaskEdit(index) {
+        const user = auth.currentUser;
+        if (!user || !currentProject) return;
+
+        const title = document.getElementById(`edit-title-${index}`).value.trim();
+        const description = document.getElementById(`edit-desc-${index}`).value.trim();
+        const estimated_hours = parseInt(document.getElementById(`edit-hours-${index}`).value) || 0;
+        const milestone = document.getElementById(`edit-milestone-${index}`).value.trim();
+        const task_type = document.getElementById(`edit-type-${index}`).value;
+
+        if (!title) {
+            showToast('Task title cannot be empty.', 'error');
+            return;
+        }
+
+        const updates = {};
+        updates[`users/${user.uid}/projects/${projectId}/tasks/${index}/title`] = title;
+        updates[`users/${user.uid}/projects/${projectId}/tasks/${index}/description`] = description;
+        updates[`users/${user.uid}/projects/${projectId}/tasks/${index}/estimated_hours`] = estimated_hours;
+        updates[`users/${user.uid}/projects/${projectId}/tasks/${index}/milestone`] = milestone;
+        updates[`users/${user.uid}/projects/${projectId}/tasks/${index}/task_type`] = task_type;
+
+        database.ref().update(updates).then(() => {
+            showToast('TASK UPDATED // DATA SYNCED', 'success');
+            // Re-render edit mode with latest data
+            const entry = document.getElementById(`edit-task-${index}`);
+            if (entry) {
+                entry.style.borderColor = 'var(--green)';
+                setTimeout(() => { entry.style.borderColor = 'var(--cyan)'; }, 1000);
+            }
+        }).catch(err => {
+            showToast('SYNC FAILED: ' + err.message, 'error');
+        });
+    }
+
+    function cancelTaskEdit(index) {
+        // Re-render edit mode with original data from currentProject  
+        if (!currentProject || !currentProject.tasks || !currentProject.tasks[index]) return;
+        const task = currentProject.tasks[index];
+        document.getElementById(`edit-title-${index}`).value = task.title || '';
+        document.getElementById(`edit-desc-${index}`).value = task.description || '';
+        document.getElementById(`edit-hours-${index}`).value = task.estimated_hours || 0;
+        document.getElementById(`edit-milestone-${index}`).value = task.milestone || '';
+        document.getElementById(`edit-type-${index}`).value = task.task_type || 'Standard';
+        showToast('CHANGES REVERTED', '');
+    }
+
+    function deleteTask(index) {
+        if (!confirm('DELETE THIS TASK? This action cannot be undone.')) return;
+        const user = auth.currentUser;
+        if (!user || !currentProject) return;
+
+        const tasks = [...currentProject.tasks];
+        tasks.splice(index, 1);
+
+        database.ref(`users/${user.uid}/projects/${projectId}/tasks`).set(tasks).then(() => {
+            showToast('TASK DELETED // ARRAY REINDEXED', 'success');
+            renderEditMode();
+        }).catch(err => {
+            showToast('DELETE FAILED: ' + err.message, 'error');
+        });
+    }
+
+    function addNewTask() {
+        const user = auth.currentUser;
+        if (!user || !currentProject) return;
+
+        const tasks = currentProject.tasks ? [...currentProject.tasks] : [];
+        const newTask = {
+            id: `task_${Date.now()}`,
+            title: 'New Task',
+            description: 'Describe this task...',
+            milestone: tasks.length > 0 ? tasks[tasks.length - 1].milestone || 'Milestone 1' : 'Milestone 1',
+            estimated_hours: 2,
+            task_type: 'Standard',
+            dependencies: [],
+            completed: false,
+            priority_label: 'Medium',
+            impact_score: 5,
+            urgency_score: 5,
+            effort_score: 5,
+            priority_score: 15
+        };
+
+        tasks.push(newTask);
+
+        database.ref(`users/${user.uid}/projects/${projectId}/tasks`).set(tasks).then(() => {
+            showToast('NEW TASK CREATED // EDIT BELOW', 'success');
+            renderEditMode();
+            // Scroll to the new task
+            setTimeout(() => {
+                const feed = document.getElementById('tasks-feed');
+                feed.scrollTop = feed.scrollHeight;
+            }, 100);
+        }).catch(err => {
+            showToast('CREATE FAILED: ' + err.message, 'error');
+        });
+    }
+
+    // ========== EXPORT ==========
+    function toggleExportDropdown(event) {
+        event.stopPropagation();
+        const dropdown = document.getElementById('export-dropdown');
+        dropdown.classList.toggle('show');
+    }
+
+    async function exportAs(format) {
+        document.getElementById('export-dropdown').classList.remove('show');
+
+        if (!currentProject) {
+            showToast('NO PROJECT DATA TO EXPORT', 'error');
+            return;
+        }
+
+        showToast(`GENERATING ${format.toUpperCase()} EXPORT...`, '');
+
+        try {
+            const response = await fetch(`/api/export_${format}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ project_data: currentProject })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || 'Export failed');
+            }
+
+            let blob, filename;
+
+            if (format === 'pdf') {
+                const bytes = Uint8Array.from(atob(result.pdf_content), c => c.charCodeAt(0));
+                blob = new Blob([bytes], { type: 'application/pdf' });
+                filename = result.filename;
+            } else if (format === 'docx') {
+                const bytes = Uint8Array.from(atob(result.docx_content), c => c.charCodeAt(0));
+                blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+                filename = result.filename;
+            } else if (format === 'xlsx') {
+                const bytes = Uint8Array.from(atob(result.xlsx_content), c => c.charCodeAt(0));
+                blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                filename = result.filename;
+            } else if (format === 'ics') {
+                blob = new Blob([result.ics_content], { type: 'text/calendar' });
+                filename = result.filename;
+            }
+
+            // Guard against empty blob
+            if (!blob) {
+                throw new Error('No data received from server');
+            }
+
+            // Trigger download — delay revokeObjectURL so browser can finish
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename || `export.${format}`;
+            document.body.appendChild(a);
+            a.click();
+            // Clean up after browser starts the download
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 1500);
+
+            showToast(`${format.toUpperCase()} EXPORTED SUCCESSFULLY`, 'success');
+
+        } catch (err) {
+            console.error('Export error:', err);
+            let msg = err.message;
+            if (format === 'pdf' && msg.includes('WeasyPrint')) {
+                msg = 'PDF export requires WeasyPrint + GTK runtime. Try DOCX instead.';
+            }
+            showToast(`EXPORT FAILED: ${msg}`, 'error');
+        }
+    }
+
+    // ========== UTILITIES ==========
     function updateProgress(data) {
         if (!data.tasks) return;
         const total = data.tasks.length;
@@ -421,10 +997,33 @@
             database.ref().update(updates).then(() => {
                 if (isChecked) {
                     Gamification.awardTaskEXP(task.task_type || 'Standard', task.title);
-                    Features.showCyberNotification('TASK COMPLETE', 'DATA SHARD PROCESSED // EXPERTISE GAINED', 2000);
+                    if (typeof Features !== 'undefined' && Features.showCyberNotification) {
+                        Features.showCyberNotification('TASK COMPLETE', 'DATA SHARD PROCESSED // EXPERTISE GAINED', 2000);
+                    }
                 }
             });
         }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function showToast(message, type) {
+        // Remove existing toasts
+        document.querySelectorAll('.dash-toast').forEach(t => t.remove());
+        const toast = document.createElement('div');
+        toast.className = `dash-toast ${type || ''}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(20px)';
+            toast.style.transition = 'all 0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
     }
 </script>
 {% endblock %}

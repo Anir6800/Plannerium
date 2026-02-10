@@ -943,3 +943,253 @@ def calculate_time_statistics(project_data: Dict[str, Any]) -> Dict[str, Any]:
     except Exception as e:
         print(f"Error calculating time statistics: {e}")
         return {}
+
+
+def generate_docx(project_data: Dict[str, Any]) -> bytes:
+    """Generate a Word (.docx) document from project data."""
+    try:
+        from docx import Document
+        from docx.shared import Inches, Pt, Cm, RGBColor
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        from docx.enum.table import WD_TABLE_ALIGNMENT
+
+        doc = Document()
+
+        # -- Styles --
+        style = doc.styles['Normal']
+        font = style.font
+        font.name = 'Calibri'
+        font.size = Pt(11)
+
+        project_name = project_data.get('project_name', 'Project Plan')
+        goal = project_data.get('goal', 'No goal specified')
+        start_date = project_data.get('start_date', '')
+        deadline = project_data.get('deadline', '')
+        hours_per_week = project_data.get('hours_per_week', 0)
+
+        # -- Title --
+        title = doc.add_heading(project_name, level=0)
+        title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        doc.add_paragraph(f'Generated on: {datetime.now().strftime("%Y-%m-%d %H:%M")}').alignment = WD_ALIGN_PARAGRAPH.CENTER
+        doc.add_paragraph('')
+
+        # -- Project Overview --
+        doc.add_heading('Project Overview', level=1)
+        doc.add_paragraph(f'Goal: {goal}')
+        doc.add_paragraph(f'Start Date: {start_date}')
+        doc.add_paragraph(f'Deadline: {deadline}')
+        doc.add_paragraph(f'Hours per Week: {hours_per_week}')
+        doc.add_paragraph('')
+
+        # -- Tasks Table --
+        tasks = project_data.get('tasks', [])
+        if tasks:
+            doc.add_heading('Tasks & Milestones', level=1)
+            table = doc.add_table(rows=1, cols=5)
+            table.style = 'Table Grid'
+            table.alignment = WD_TABLE_ALIGNMENT.CENTER
+            hdr = table.rows[0].cells
+            headers = ['Task', 'Milestone', 'Est. Hours', 'Priority', 'Dependencies']
+            for i, h in enumerate(headers):
+                hdr[i].text = h
+                for paragraph in hdr[i].paragraphs:
+                    for run in paragraph.runs:
+                        run.bold = True
+
+            for task in tasks:
+                row = table.add_row().cells
+                row[0].text = task.get('title', '')
+                row[1].text = task.get('milestone', '')
+                row[2].text = str(task.get('estimated_hours', 0))
+                row[3].text = task.get('priority_label', '')
+                row[4].text = ', '.join(task.get('dependencies', []))
+            doc.add_paragraph('')
+
+        # -- Schedule Table --
+        schedule = project_data.get('schedule', [])
+        if schedule:
+            doc.add_heading('Weekly Schedule', level=1)
+            table = doc.add_table(rows=1, cols=5)
+            table.style = 'Table Grid'
+            table.alignment = WD_TABLE_ALIGNMENT.CENTER
+            hdr = table.rows[0].cells
+            headers = ['Week Start', 'Week #', 'Task', 'Milestone', 'Hours']
+            for i, h in enumerate(headers):
+                hdr[i].text = h
+                for paragraph in hdr[i].paragraphs:
+                    for run in paragraph.runs:
+                        run.bold = True
+
+            for week in schedule:
+                for task in week.get('tasks', []):
+                    row = table.add_row().cells
+                    row[0].text = week.get('week_start', '')
+                    row[1].text = str(week.get('week_number', ''))
+                    row[2].text = task.get('task_title', '')
+                    row[3].text = task.get('milestone', '')
+                    row[4].text = str(task.get('hours_assigned', 0))
+            doc.add_paragraph('')
+
+        # -- Risk Analysis --
+        risks = project_data.get('risks', [])
+        if risks:
+            doc.add_heading('Risk Analysis', level=1)
+            table = doc.add_table(rows=1, cols=5)
+            table.style = 'Table Grid'
+            table.alignment = WD_TABLE_ALIGNMENT.CENTER
+            hdr = table.rows[0].cells
+            headers = ['Risk', 'Probability', 'Impact', 'Severity', 'Mitigation']
+            for i, h in enumerate(headers):
+                hdr[i].text = h
+                for paragraph in hdr[i].paragraphs:
+                    for run in paragraph.runs:
+                        run.bold = True
+
+            for risk in risks:
+                row = table.add_row().cells
+                row[0].text = risk.get('description', '')
+                row[1].text = risk.get('probability', '')
+                row[2].text = risk.get('impact', '')
+                row[3].text = risk.get('severity', '')
+                row[4].text = risk.get('mitigation', '')
+            doc.add_paragraph('')
+
+        # -- Optimizations --
+        optimizations = project_data.get('optimizations', [])
+        if optimizations:
+            doc.add_heading('Optimization Suggestions', level=1)
+            for opt in optimizations:
+                doc.add_heading(f"{opt.get('title', '')} ({opt.get('category', '')})", level=2)
+                doc.add_paragraph(opt.get('description', ''))
+                doc.add_paragraph(f"Impact: {opt.get('impact', '')}")
+
+        # -- Footer --
+        doc.add_paragraph('')
+        footer = doc.add_paragraph('Generated by Plannerium — Intelligent Multi-Agent Planning System')
+        footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+        # Save to bytes
+        buffer = io.BytesIO()
+        doc.save(buffer)
+        return buffer.getvalue()
+
+    except Exception as e:
+        print(f"Error generating DOCX: {e}")
+        return b""
+
+
+def generate_xlsx(project_data: Dict[str, Any]) -> bytes:
+    """Generate an Excel (.xlsx) workbook from project data."""
+    try:
+        from openpyxl import Workbook
+        from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+
+        wb = Workbook()
+
+        # Shared styles
+        header_font = Font(name='Calibri', bold=True, size=12, color='FFFFFF')
+        header_fill = PatternFill(start_color='007BFF', end_color='007BFF', fill_type='solid')
+        header_alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+        cell_alignment = Alignment(vertical='top', wrap_text=True)
+        thin_border = Border(
+            left=Side(style='thin'),
+            right=Side(style='thin'),
+            top=Side(style='thin'),
+            bottom=Side(style='thin')
+        )
+
+        def style_header_row(ws, headers, row=1):
+            for col_idx, header in enumerate(headers, 1):
+                cell = ws.cell(row=row, column=col_idx, value=header)
+                cell.font = header_font
+                cell.fill = header_fill
+                cell.alignment = header_alignment
+                cell.border = thin_border
+
+        def auto_width(ws):
+            for col in ws.columns:
+                max_length = 0
+                col_letter = col[0].column_letter
+                for cell in col:
+                    if cell.value:
+                        max_length = max(max_length, len(str(cell.value)))
+                ws.column_dimensions[col_letter].width = min(max_length + 4, 50)
+
+        # ---- Sheet 1: Tasks ----
+        ws_tasks = wb.active
+        ws_tasks.title = 'Tasks'
+        task_headers = ['Title', 'Description', 'Milestone', 'Est. Hours', 'Priority', 'Dependencies', 'Status']
+        style_header_row(ws_tasks, task_headers)
+
+        tasks = project_data.get('tasks', [])
+        for i, task in enumerate(tasks, 2):
+            ws_tasks.cell(row=i, column=1, value=task.get('title', '')).alignment = cell_alignment
+            ws_tasks.cell(row=i, column=2, value=task.get('description', '')).alignment = cell_alignment
+            ws_tasks.cell(row=i, column=3, value=task.get('milestone', '')).alignment = cell_alignment
+            ws_tasks.cell(row=i, column=4, value=task.get('estimated_hours', 0)).alignment = cell_alignment
+            ws_tasks.cell(row=i, column=5, value=task.get('priority_label', '')).alignment = cell_alignment
+            ws_tasks.cell(row=i, column=6, value=', '.join(task.get('dependencies', []))).alignment = cell_alignment
+            ws_tasks.cell(row=i, column=7, value='Completed' if task.get('completed') else 'Pending').alignment = cell_alignment
+            for c in range(1, 8):
+                ws_tasks.cell(row=i, column=c).border = thin_border
+        auto_width(ws_tasks)
+
+        # ---- Sheet 2: Schedule ----
+        ws_schedule = wb.create_sheet('Schedule')
+        schedule_headers = ['Week Start', 'Week #', 'Task', 'Milestone', 'Hours Assigned']
+        style_header_row(ws_schedule, schedule_headers)
+
+        schedule = project_data.get('schedule', [])
+        row_idx = 2
+        for week in schedule:
+            for task in week.get('tasks', []):
+                ws_schedule.cell(row=row_idx, column=1, value=week.get('week_start', '')).alignment = cell_alignment
+                ws_schedule.cell(row=row_idx, column=2, value=week.get('week_number', '')).alignment = cell_alignment
+                ws_schedule.cell(row=row_idx, column=3, value=task.get('task_title', '')).alignment = cell_alignment
+                ws_schedule.cell(row=row_idx, column=4, value=task.get('milestone', '')).alignment = cell_alignment
+                ws_schedule.cell(row=row_idx, column=5, value=task.get('hours_assigned', 0)).alignment = cell_alignment
+                for c in range(1, 6):
+                    ws_schedule.cell(row=row_idx, column=c).border = thin_border
+                row_idx += 1
+        auto_width(ws_schedule)
+
+        # ---- Sheet 3: Risks ----
+        ws_risks = wb.create_sheet('Risks')
+        risk_headers = ['Risk Description', 'Probability', 'Impact', 'Severity', 'Mitigation']
+        style_header_row(ws_risks, risk_headers)
+
+        risks = project_data.get('risks', [])
+        for i, risk in enumerate(risks, 2):
+            ws_risks.cell(row=i, column=1, value=risk.get('description', '')).alignment = cell_alignment
+            ws_risks.cell(row=i, column=2, value=risk.get('probability', '')).alignment = cell_alignment
+            ws_risks.cell(row=i, column=3, value=risk.get('impact', '')).alignment = cell_alignment
+            ws_risks.cell(row=i, column=4, value=risk.get('severity', '')).alignment = cell_alignment
+            ws_risks.cell(row=i, column=5, value=risk.get('mitigation', '')).alignment = cell_alignment
+            for c in range(1, 6):
+                ws_risks.cell(row=i, column=c).border = thin_border
+        auto_width(ws_risks)
+
+        # ---- Sheet 4: Optimizations ----
+        ws_opt = wb.create_sheet('Optimizations')
+        opt_headers = ['Category', 'Title', 'Description', 'Impact', 'Priority']
+        style_header_row(ws_opt, opt_headers)
+
+        optimizations = project_data.get('optimizations', [])
+        for i, opt in enumerate(optimizations, 2):
+            ws_opt.cell(row=i, column=1, value=opt.get('category', '')).alignment = cell_alignment
+            ws_opt.cell(row=i, column=2, value=opt.get('title', '')).alignment = cell_alignment
+            ws_opt.cell(row=i, column=3, value=opt.get('description', '')).alignment = cell_alignment
+            ws_opt.cell(row=i, column=4, value=opt.get('impact', '')).alignment = cell_alignment
+            ws_opt.cell(row=i, column=5, value=opt.get('priority', '')).alignment = cell_alignment
+            for c in range(1, 6):
+                ws_opt.cell(row=i, column=c).border = thin_border
+        auto_width(ws_opt)
+
+        # Save to bytes
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        return buffer.getvalue()
+
+    except Exception as e:
+        print(f"Error generating XLSX: {e}")
+        return b""

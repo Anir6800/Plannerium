@@ -9,7 +9,7 @@ try:
 except ImportError:
     genai = None
 from dotenv import load_dotenv
-from utils import save_project_to_file, load_project_from_file, generate_csv, generate_pdf, generate_ics
+from utils import save_project_to_file, load_project_from_file, generate_csv, generate_pdf, generate_ics, generate_docx, generate_xlsx
 from agents import run_planning_pipeline
 
 # Load environment variables
@@ -422,6 +422,56 @@ def export_ics():
     except Exception as e:
         app.logger.error(f"Error exporting ICS: {str(e)}")
         return jsonify({'error': 'Failed to export ICS'}), 500
+
+@app.route('/api/export_docx', methods=['POST'])
+def export_docx():
+    """Export project to Word (.docx) format."""
+    try:
+        data = request.get_json()
+        
+        if 'project_data' not in data:
+            return jsonify({'error': 'Missing project_data'}), 400
+        
+        project_data = data['project_data']
+        docx_content = generate_docx(project_data)
+        
+        if not docx_content:
+            return jsonify({'error': 'DOCX generation failed. Ensure python-docx is installed.'}), 503
+        
+        encoded = base64.b64encode(docx_content).decode('ascii')
+        return jsonify({
+            'docx_content': encoded,
+            'filename': f"{project_data.get('project_name', 'project')}_plan.docx"
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Error exporting DOCX: {str(e)}")
+        return jsonify({'error': 'Failed to export DOCX'}), 500
+
+@app.route('/api/export_xlsx', methods=['POST'])
+def export_xlsx():
+    """Export project to Excel (.xlsx) format."""
+    try:
+        data = request.get_json()
+        
+        if 'project_data' not in data:
+            return jsonify({'error': 'Missing project_data'}), 400
+        
+        project_data = data['project_data']
+        xlsx_content = generate_xlsx(project_data)
+        
+        if not xlsx_content:
+            return jsonify({'error': 'XLSX generation failed. Ensure openpyxl is installed.'}), 503
+        
+        encoded = base64.b64encode(xlsx_content).decode('ascii')
+        return jsonify({
+            'xlsx_content': encoded,
+            'filename': f"{project_data.get('project_name', 'project')}_plan.xlsx"
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Error exporting XLSX: {str(e)}")
+        return jsonify({'error': 'Failed to export XLSX'}), 500
 
 @app.route('/api/chat', methods=['POST'])
 def chat():
