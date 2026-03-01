@@ -222,7 +222,7 @@ def create_pdf_html(project_data: Dict[str, Any]) -> str:
     optimizations = project_data.get('optimizations', [])
     
     # Generate task table
-    task_rows = ""
+    task_rows_list = []
     for task in tasks:
         priority_color = {
             'High': '#dc3545',
@@ -230,7 +230,7 @@ def create_pdf_html(project_data: Dict[str, Any]) -> str:
             'Low': '#28a745'
         }.get(task.get('priority_label', 'Medium'), '#6c757d')
         
-        task_rows += f"""
+        task_rows_list.append(f"""
         <tr>
             <td>{task.get('title', '')}</td>
             <td>{task.get('milestone', '')}</td>
@@ -238,13 +238,14 @@ def create_pdf_html(project_data: Dict[str, Any]) -> str:
             <td><span style="color: {priority_color}; font-weight: bold;">{task.get('priority_label', '')}</span></td>
             <td>{', '.join(task.get('dependencies', []))}</td>
         </tr>
-        """
+        """)
+    task_rows = "".join(task_rows_list)
     
     # Generate schedule table
-    schedule_rows = ""
+    schedule_rows_list = []
     for week in schedule:
         for task in week.get('tasks', []):
-            schedule_rows += f"""
+            schedule_rows_list.append(f"""
             <tr>
                 <td>{week.get('week_start', '')}</td>
                 <td>Week {week.get('week_number', '')}</td>
@@ -252,10 +253,11 @@ def create_pdf_html(project_data: Dict[str, Any]) -> str:
                 <td>{task.get('milestone', '')}</td>
                 <td>{task.get('hours_assigned', 0)}</td>
             </tr>
-            """
+            """)
+    schedule_rows = "".join(schedule_rows_list)
     
     # Generate risk table
-    risk_rows = ""
+    risk_rows_list = []
     for risk in risks:
         severity_color = {
             'High': '#dc3545',
@@ -263,7 +265,7 @@ def create_pdf_html(project_data: Dict[str, Any]) -> str:
             'Low': '#28a745'
         }.get(risk.get('severity', 'Medium'), '#6c757d')
         
-        risk_rows += f"""
+        risk_rows_list.append(f"""
         <tr>
             <td>{risk.get('description', '')}</td>
             <td>{risk.get('probability', '')}</td>
@@ -271,12 +273,13 @@ def create_pdf_html(project_data: Dict[str, Any]) -> str:
             <td><span style="color: {severity_color}; font-weight: bold;">{risk.get('severity', '')}</span></td>
             <td>{risk.get('mitigation', '')}</td>
         </tr>
-        """
+        """)
+    risk_rows = "".join(risk_rows_list)
     
     # Generate optimization list
-    optimization_items = ""
+    optimization_items_list = []
     for opt in optimizations:
-        optimization_items += f"""
+        optimization_items_list.append(f"""
         <div style="margin-bottom: 15px; padding: 10px; background-color: #f8f9fa; border-left: 4px solid #007bff;">
             <strong>{opt.get('title', '')}</strong> ({opt.get('category', '')})
             <br>
@@ -284,7 +287,8 @@ def create_pdf_html(project_data: Dict[str, Any]) -> str:
             <br>
             <em>Impact: {opt.get('impact', '')}</em>
         </div>
-        """
+        """)
+    optimization_items = "".join(optimization_items_list)
     
     html_template = f"""
     <!DOCTYPE html>
@@ -455,7 +459,7 @@ def create_comprehensive_pdf_html(project_data: Dict[str, Any]) -> str:
     time_stats = calculate_time_statistics(project_data)
     
     # Generate comprehensive task table
-    task_rows = ""
+    task_rows_list = []
     for task in tasks:
         priority_color = {
             'High': '#dc3545',
@@ -472,24 +476,25 @@ def create_comprehensive_pdf_html(project_data: Dict[str, Any]) -> str:
         elif timer_data.get('startTime'):
             task_status = "In Progress"
         
-        task_rows += f"""
+        task_rows_list.append(f"""
         <tr>
             <td>{task.get('title', '')}</td>
             <td>{task.get('milestone', '')}</td>
             <td>{task.get('estimated_hours', 0)}</td>
-            <td>{actual_time.get('actual', 0):.1f) if actual_time else '0.0'}</td>
-            <td>{actual_time.get('variance', 0):.1f) if actual_time else '0.0'}</td>
+            <td>{f"{actual_time.get('actual', 0):.1f}" if actual_time else '0.0'}</td>
+            <td>{f"{actual_time.get('variance', 0):.1f}" if actual_time else '0.0'}</td>
             <td><span style="color: {priority_color}; font-weight: bold;">{task.get('priority_label', '')}</span></td>
             <td>{task_status}</td>
             <td>{', '.join(task.get('dependencies', []))}</td>
         </tr>
-        """
+        """)
+    task_rows = "".join(task_rows_list)
     
     # Generate enhanced schedule table
-    schedule_rows = ""
+    schedule_rows_list = []
     for week in schedule:
         for task in week.get('tasks', []):
-            schedule_rows += f"""
+            schedule_rows_list.append(f"""
             <tr>
                 <td>{week.get('week_start', '')}</td>
                 <td>Week {week.get('week_number', '')}</td>
@@ -497,7 +502,8 @@ def create_comprehensive_pdf_html(project_data: Dict[str, Any]) -> str:
                 <td>{task.get('milestone', '')}</td>
                 <td>{task.get('hours_assigned', 0)}</td>
             </tr>
-            """
+            """)
+    schedule_rows = "".join(schedule_rows_list)
     
     # Generate time tracking summary
     time_tracking_summary = ""
