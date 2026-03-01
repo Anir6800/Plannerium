@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        body { background-color: #000; color: #fff; }
+    </style>
+    <script>
+        // Mock auth and database
+        window.auth = { currentUser: { uid: 'test-user' }, onAuthStateChanged: function(cb){} };
+        window.database = {
+            ref: function() {
+                return {
+                    once: function(evt, cb) {
+                        cb({ val: () => [] });
+                    },
+                    set: function(data) {
+                        return Promise.resolve();
+                    }
+                };
+            }
+        };
+    </script>
+    <script src="/static/features.js"></script>
+</head>
+<body>
+    <div id="content"></div>
+</body>
+</html>
