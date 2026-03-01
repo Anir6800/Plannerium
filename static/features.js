@@ -224,10 +224,13 @@ const Features = {
                 tools.push(value);
                 ref.set(tools).then(() => {
                     input.value = '';
-                    // Refresh modal (hacky but works)
-                    database.ref(`users/${user.uid}/projects/${projectId}`).once('value', snap => {
-                        this.showMissionBriefing(projectId, snap.val());
-                    });
+                    const toolsList = document.getElementById('tools-list');
+                    if (toolsList) {
+                        const span = document.createElement('span');
+                        span.style.cssText = "background: rgba(0,255,0,0.1); border: 1px solid rgba(0,255,0,0.3); padding: 5px 12px; border-radius: 4px; font-size: 0.75rem; color: #0f0; font-family: 'Fira Code', monospace;";
+                        span.textContent = value;
+                        toolsList.appendChild(span);
+                    }
                 });
             });
         }
@@ -250,10 +253,32 @@ const Features = {
                 ref.set(resources).then(() => {
                     nameInput.value = '';
                     urlInput.value = '';
-                    // Refresh modal
-                    database.ref(`users/${user.uid}/projects/${projectId}`).once('value', snap => {
-                        this.showMissionBriefing(projectId, snap.val());
-                    });
+                    const resourcesList = document.getElementById('resources-list');
+                    if (resourcesList) {
+                        // Remove empty state message if it exists
+                        const emptyMsg = resourcesList.querySelector('p');
+                        if (emptyMsg) {
+                            emptyMsg.remove();
+                        }
+
+                        const resourceDiv = document.createElement('div');
+                        resourceDiv.style.cssText = "display:flex; justify-content:space-between; align-items:center; background: rgba(0,0,255,0.05); padding: 8px 12px; border-radius: 4px;";
+
+                        const nameSpan = document.createElement('span');
+                        nameSpan.style.cssText = "font-size: 0.85rem; color: #aaf; font-family: 'Fira Code', monospace;";
+                        nameSpan.textContent = name;
+
+                        const linkA = document.createElement('a');
+                        linkA.href = url;
+                        linkA.target = "_blank";
+                        linkA.style.cssText = "color: #00f;";
+                        linkA.innerHTML = '<i class="fas fa-external-link-alt"></i>';
+
+                        resourceDiv.appendChild(nameSpan);
+                        resourceDiv.appendChild(linkA);
+
+                        resourcesList.appendChild(resourceDiv);
+                    }
                 });
             });
         }

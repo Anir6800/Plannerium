@@ -126,6 +126,10 @@ def analytics():
 def profile():
     return render_template('profile.html')
 
+@app.route('/test')
+def test_route():
+    return render_template('test.html')
+
 @app.route('/settings')
 def settings():
     """Render the Settings page."""
