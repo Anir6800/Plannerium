@@ -4,6 +4,10 @@ import time
 from datetime import datetime, timedelta
 from typing import Dict, List, Any
 
+# Pre-compile regex patterns for performance optimization
+TRAILING_COMMA_PATTERN = re.compile(r',\s*([\]}])')
+SINGLE_LINE_COMMENT_PATTERN = re.compile(r'^\s*//.*|(?<=\s)//.*', flags=re.MULTILINE)
+
 def validate_json_response(response_text: str) -> Dict[str, Any]:
     """Validate and parse JSON response from Gemini with aggressive cleaning for common AI issues."""
     try:
@@ -16,9 +20,9 @@ def validate_json_response(response_text: str) -> Dict[str, Any]:
         
         # 2. Aggressive Cleaning
         # Remove trailing commas in objects and arrays
-        json_str = re.sub(r',\s*([\]}])', r'\1', json_str)
+        json_str = TRAILING_COMMA_PATTERN.sub(r'\1', json_str)
         # Remove single-line comments (// comment)
-        json_str = re.sub(r'^\s*//.*|(?<=\s)//.*', '', json_str, flags=re.MULTILINE)
+        json_str = SINGLE_LINE_COMMENT_PATTERN.sub('', json_str)
         # Remove common non-json prefixes/suffixes if any
         if not json_str.startswith('{'):
             start_idx = json_str.find('{')
