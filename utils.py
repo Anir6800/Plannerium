@@ -903,10 +903,10 @@ def calculate_time_statistics(project_data: Dict[str, Any]) -> Dict[str, Any]:
         
         # Calculate progress
         total_tasks = len(tasks)
-        completed_tasks = len([
-            task for task in tasks
+        completed_tasks = sum(
+            1 for task in tasks
             if time_tracking.get('taskTimers', {}).get(task.get('id', ''), {}).get('completed', False)
-        ])
+        )
         progress_percentage = (completed_tasks / total_tasks * 100) if total_tasks > 0 else 0
         
         # Calculate time left
